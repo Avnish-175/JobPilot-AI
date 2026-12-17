@@ -12,6 +12,7 @@ import {
 import { AppShell } from './layouts/AppShell';
 import { DashboardPage } from './pages/DashboardPage';
 import { DiscoverPage } from './pages/DiscoverPage';
+import { MatchesPage } from './pages/MatchesPage';
 import { ResumesPage } from './pages/ResumesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
@@ -23,18 +24,7 @@ export function App() {
         <Route element={<AppShell />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/discover" element={<DiscoverPage />} />
-          <Route
-            path="/matches"
-            element={
-              <PlaceholderPage
-                title="AI Matches"
-                subtitle="Semantic similarity and eligibility evaluation against your profile."
-                icon={Sparkles}
-                emptyTitle="No AI Matches Yet"
-                emptyDescription="Once jobs are discovered and your resume is parsed, local Sentence Transformers and Scikit-learn matching will rank opportunities here."
-              />
-            }
-          />
+          <Route path="/matches" element={<MatchesPage />} />
           <Route path="/resumes" element={<ResumesPage />} />
           <Route
             path="/referrals"

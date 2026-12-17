@@ -8,6 +8,7 @@ from app.models.candidate_details import (
 )
 from app.models.candidate_profile import CandidateProfile
 from app.models.job import Job, JobSearch, SavedJob
+from app.models.job_match import JobMatch
 from app.models.resume import Resume
 
 __all__ = [
@@ -22,4 +23,5 @@ __all__ = [
     "Job",
     "JobSearch",
     "SavedJob",
+    "JobMatch",
 ]

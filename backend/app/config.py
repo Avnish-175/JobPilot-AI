@@ -46,6 +46,15 @@ class Settings(BaseSettings):
     max_resume_size_mb: int = 10
     allowed_resume_extensions: tuple[str, ...] = (".pdf", ".docx")
 
+    # Matching engine configuration (Phase 3)
+    embedding_model_name: str = "all-MiniLM-L6-v2"
+    match_weight_skills: float = 0.35
+    match_weight_role: float = 0.25
+    match_weight_education: float = 0.15
+    match_weight_experience: float = 0.10
+    match_weight_location: float = 0.10
+    match_weight_employment: float = 0.05
+
     @property
     def cors_origin_list(self) -> List[str]:
         return [

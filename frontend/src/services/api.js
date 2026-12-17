@@ -94,4 +94,20 @@ export const api = {
   saveJob: (id) => request(`/jobs/${id}/save`, { method: 'POST' }),
   unsaveJob: (id) => request(`/jobs/${id}/save`, { method: 'DELETE' }),
   listSavedJobs: () => request('/jobs/saved'),
+
+  // AI Matches (Phase 3)
+  generateMatches: () => request('/matches/generate', { method: 'POST' }),
+  refreshMatches: () => request('/matches/refresh', { method: 'POST' }),
+  listMatches: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        qs.set(k, String(v));
+      }
+    });
+    const query = qs.toString();
+    return request(`/matches${query ? `?${query}` : ''}`);
+  },
+  getMatchStats: () => request('/matches/stats'),
+  getJobMatch: (jobId) => request(`/matches/${jobId}`),
 };

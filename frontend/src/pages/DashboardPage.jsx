@@ -11,6 +11,7 @@ export function DashboardPage() {
   const [health, setHealth] = useState(null);
   const [profile, setProfile] = useState(null);
   const [summary, setSummary] = useState(null);
+  const [matchStats, setMatchStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -18,15 +19,17 @@ export function DashboardPage() {
     let active = true;
     async function load() {
       try {
-        const [healthRes, profileRes, summaryRes] = await Promise.all([
+        const [healthRes, profileRes, summaryRes, matchStatsRes] = await Promise.all([
           api.getHealth(),
           api.getProfile(),
           api.getProfileSummary(),
+          api.getMatchStats(),
         ]);
         if (active) {
           setHealth(healthRes);
           setProfile(profileRes);
           setSummary(summaryRes);
+          setMatchStats(matchStatsRes);
         }
       } catch (err) {
         if (active) {
