@@ -112,7 +112,7 @@ export function AutomationCenterPage() {
       await loadAll();
       setFeedback({
         type: 'success',
-        message: `Application recorded as ${updated.status}.`,
+        message: `Manual submission attempt recorded as ${updated.status}; JobPilot has not verified or submitted the form.`,
       });
     } catch (err) {
       setFeedback({ type: 'error', message: err.message || 'Submission check failed.' });
@@ -130,7 +130,7 @@ export function AutomationCenterPage() {
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Automation Center</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Controlled Playwright form inspection and candidate-approved submission. Never bypasses CAPTCHA or MFA.
+          Inspect supported public forms and prepare answers for your review. This phase does not submit forms; CAPTCHA, MFA, and login gates require manual handling.
         </p>
       </div>
 
@@ -235,11 +235,11 @@ export function AutomationCenterPage() {
             )}
 
             <div className="border-t border-slate-100 pt-4 space-y-2">
-              <h3 className="text-sm font-semibold text-slate-800">Final Candidate Approval</h3>
+              <h3 className="text-sm font-semibold text-slate-800">Manual Submission Record</h3>
               <div className="flex flex-wrap gap-2">
                 <input
                   type="text"
-                  placeholder="Confirmation reference (if provided by site)"
+                  placeholder="Optional confirmation reference (not independently verified)"
                   value={confirmationRef}
                   onChange={(e) => setConfirmationRef(e.target.value)}
                   className="min-w-[240px] flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
@@ -251,7 +251,7 @@ export function AutomationCenterPage() {
                   className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Approve &amp; Record Submission
+                  I Submitted Manually — Record Attempt
                 </button>
               </div>
             </div>
