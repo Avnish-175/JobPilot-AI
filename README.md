@@ -15,7 +15,7 @@ The repository currently includes:
 - Job-specific resume tailoring and editable cover letters generated from candidate profile facts
 - Private ATS-friendly PDF/DOCX export for tailored resumes and cover letters
 - Referral contact management from user-provided public company pages, verification states, and editable outreach tracking
-- Playwright-based public application form inspection, controlled filling of mapped candidate fields, and attachment of selected private generated resume/cover-letter files; automation stops at `ready_for_review` and never clicks the final submit button
+- Playwright-based public application form inspection, controlled filling of mapped candidate fields in a visible browser, attachment of selected private generated resume/cover-letter files, candidate review/correction in the live page, and explicit browser-session closure; automation never clicks the final submit button
 - Job search, filtering, pagination, bookmarking, source-status reporting, and discovery refresh APIs
 - Honest manual-link/limited status for sources without permitted automated adapters
 - React (JSX) + Vite + Tailwind CSS frontend with dashboard, resume management, and profile settings
@@ -27,7 +27,7 @@ The repository currently includes:
 - **Backend:** Python, FastAPI, SQLAlchemy, Pydantic, Alembic
 - **Database:** PostgreSQL
 - **AI (Planned / Configured):** Ollama (local), Sentence Transformers, Scikit-learn
-- **Automation & Parsing:** Playwright (controlled public form filling and document attachment; no final submission), PyMuPDF, python-docx; APScheduler planned
+- **Automation & Parsing:** Playwright (visible controlled form filling, document attachment, and candidate review; no final submission), PyMuPDF, python-docx; APScheduler planned
 
 ## Local Setup (Windows PowerShell)
 
