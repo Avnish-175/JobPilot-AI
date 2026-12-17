@@ -14,6 +14,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { DiscoverPage } from './pages/DiscoverPage';
 import { MatchesPage } from './pages/MatchesPage';
 import { PreparationPage } from './pages/PreparationPage';
+import { ReferralsPage } from './pages/ReferralsPage';
 import { ResumesPage } from './pages/ResumesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
@@ -27,18 +28,7 @@ export function App() {
           <Route path="/discover" element={<DiscoverPage />} />
           <Route path="/matches" element={<MatchesPage />} />
           <Route path="/resumes" element={<ResumesPage />} />
-          <Route
-            path="/referrals"
-            element={
-              <PlaceholderPage
-                title="Referrals"
-                subtitle="Track publicly available referral contacts and outreach."
-                icon={Users}
-                emptyTitle="No Referral Contacts"
-                emptyDescription="Referral discovery and outreach tracking will appear here once configured."
-              />
-            }
-          />
+          <Route path="/referrals" element={<ReferralsPage />} />
           <Route path="/applications" element={<PreparationPage />} />
           <Route
             path="/automation"

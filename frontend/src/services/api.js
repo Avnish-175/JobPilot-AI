@@ -143,4 +143,26 @@ export const api = {
     }),
   getDocumentDownloadUrl: (documentId) =>
     `${API_BASE_URL}/preparation/documents/${documentId}/download`,
+
+  // Referral Intelligence (Phase 5)
+  listReferralContacts: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v) qs.set(k, v);
+    });
+    const q = qs.toString();
+    return request(`/referrals/contacts${q ? `?${q}` : ''}`);
+  },
+  createReferralContact: (payload) =>
+    request('/referrals/contacts', { method: 'POST', body: JSON.stringify(payload) }),
+  discoverReferralContacts: (payload) =>
+    request('/referrals/contacts/discover', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteReferralContact: (id) =>
+    request(`/referrals/contacts/${id}`, { method: 'DELETE' }),
+  draftOutreach: (payload) =>
+    request('/referrals/outreach/draft', { method: 'POST', body: JSON.stringify(payload) }),
+  listOutreaches: (contactId) =>
+    request(`/referrals/outreach${contactId ? `?contact_id=${contactId}` : ''}`),
+  updateOutreach: (id, payload) =>
+    request(`/referrals/outreach/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
 };

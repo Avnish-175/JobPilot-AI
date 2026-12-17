@@ -9,6 +9,7 @@ from app.models.candidate_details import (
 from app.models.candidate_profile import CandidateProfile
 from app.models.job import Job, JobSearch, SavedJob
 from app.models.job_match import JobMatch
+from app.models.referral import ReferralContact, ReferralOutreach
 from app.models.resume import Resume
 from app.models.tailoring import CoverLetter, GeneratedDocument, TailoredResume
 
@@ -28,4 +29,6 @@ __all__ = [
     "TailoredResume",
     "CoverLetter",
     "GeneratedDocument",
+    "ReferralContact",
+    "ReferralOutreach",
 ]
