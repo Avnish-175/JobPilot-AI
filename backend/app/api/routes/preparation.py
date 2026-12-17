@@ -105,6 +105,14 @@ def export_cover_letter(
     return PreparationService(db).export_cover_letter(cover_letter_id, file_format)
 
 
+@router.get("/documents", response_model=List[GeneratedDocumentResponse])
+def list_generated_documents(
+    job_id: Optional[int] = None,
+    db: Session = Depends(get_db),
+) -> List[GeneratedDocumentResponse]:
+    return PreparationService(db).list_generated_documents(job_id=job_id)
+
+
 @router.get("/documents/{document_id}/download")
 def download_generated_document(
     document_id: int,
