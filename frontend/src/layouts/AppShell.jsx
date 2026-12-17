@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { api } from '../services/api';
 import {
   BarChart3,
@@ -70,7 +70,7 @@ function SidebarContent({ onNavigate, unreadCount = 0 }) {
       </nav>
 
       <div className="border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
-        Phase 8 · Notifications &amp; Analytics
+        Phase 9 · Final Integration &amp; Polish
       </div>
     </div>
   );
@@ -79,13 +79,26 @@ function SidebarContent({ onNavigate, unreadCount = 0 }) {
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const location = useLocation();
 
   useEffect(() => {
-    api
-      .getUnreadCount()
-      .then((res) => setUnreadCount(res?.unread_count || 0))
-      .catch(() => {});
-  }, []);
+    let active = true;
+    const refreshUnreadCount = () => {
+      api
+        .getUnreadCount()
+        .then((res) => {
+          if (active) setUnreadCount(res?.unread_count || 0);
+        })
+        .catch(() => {});
+    };
+
+    refreshUnreadCount();
+    window.addEventListener('focus', refreshUnreadCount);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshUnreadCount);
+    };
+  }, [location.pathname]);
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
@@ -108,7 +121,7 @@ export function AppShell() {
             >
               <X className="h-5 w-5" />
             </button>
-            <SidebarContent onNavigate={() => setMobileOpen(false)} />
+            <SidebarContent onNavigate={() => setMobileOpen(false)} unreadCount={unreadCount} />
           </aside>
         </div>
       )}
