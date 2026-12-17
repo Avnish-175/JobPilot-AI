@@ -186,7 +186,8 @@ class ApplicationService:
                 raise AppError("Selected cover letter does not belong to this candidate and job.", status_code=400)
             app.cover_letter_id = cover_letter_id
 
-        storage_root = (Path(__file__).resolve().parents[3] / "storage" / "generated_documents").resolve()
+        from app.config import get_settings
+        storage_root = get_settings().generated_docs_dir.resolve()
 
         def resolve_generated_document(document_type: str, source_record_id: int) -> Path:
             doc = self.db.scalar(
