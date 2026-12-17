@@ -35,4 +35,4 @@
 ## 5. Resume Tailoring & Document Generation (Phase 4)
 
 - **Tailoring (`backend/app/services/preparation_service.py`):** Creates job-specific `TailoredResume` and `CoverLetter` versions from verified candidate data without modifying original uploaded resumes.
-- **Private Export (`backend/app/services/document_generator.py`):** Generates ATS-friendly PDF (PyMuPDF) and DOCX (python-docx) files in `storage/generated_documents/`, served only through authenticated/validated `/api/v1/preparation/documents/{id}/download`.
+- **Private Export (`backend/app/services/document_generator.py`):** Generates ATS-friendly PDF (PyMuPDF) and DOCX (python-docx) files in `storage/generated_documents/`, served through `/api/v1/preparation/documents/{id}/download` with candidate-ownership and storage-path validation.
