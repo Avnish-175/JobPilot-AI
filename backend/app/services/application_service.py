@@ -270,6 +270,7 @@ class ApplicationService:
             return self.get_application(application_id)
 
         run.finished_at = datetime.now(timezone.utc)
+        previous_status = self._canonical_status(app.status)
         if result.paused:
             run.status = "paused"
             run.pause_reason = result.pause_reason
@@ -280,6 +281,10 @@ class ApplicationService:
                 run.pause_reason = " | ".join(result.warnings)
             app.status = "ready_for_review"
 
+        self._record_event(
+            app, previous_status, self._canonical_status(app.status), "system",
+            "Browser automation paused." if result.paused else "Application form filled and left open for candidate review."
+        )
         self.db.add(run)
         self.db.add(app)
         self.db.commit()
