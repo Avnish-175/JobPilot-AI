@@ -214,6 +214,25 @@ export function AutomationCenterPage() {
                   onClick={async () => {
                     setBusy(true);
                     try {
+                      const updated = await api.syncApplicationBrowserForm(activeApp.id);
+                      setActiveApp(updated);
+                      setFeedback({ type: 'success', message: 'Candidate-reviewed form values saved to this application.' });
+                    } catch (err) {
+                      setFeedback({ type: 'error', message: err.message || 'Could not save browser form changes.' });
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-emerald-800"
+                >
+                  Save Browser Changes
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
                       const result = await api.closeApplicationBrowserSession(activeApp.id);
                       setBrowserSession(result);
                       setFeedback({ type: 'success', message: result.message });
