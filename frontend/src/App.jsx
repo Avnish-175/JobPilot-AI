@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from './layouts/AppShell';
 import { DashboardPage } from './pages/DashboardPage';
+import { DiscoverPage } from './pages/DiscoverPage';
 import { ResumesPage } from './pages/ResumesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
@@ -21,18 +22,7 @@ export function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/" element={<DashboardPage />} />
-          <Route
-            path="/discover"
-            element={
-              <PlaceholderPage
-                title="Discover Jobs"
-                subtitle="Search company career pages, ATS boards, and public hiring feeds."
-                icon={Compass}
-                emptyTitle="Job Discovery Not Yet Active"
-                emptyDescription="Source adapters for Greenhouse, Lever, Ashby, SmartRecruiters, permitted public job listings, and RSS feeds will be connected in Phase 2."
-              />
-            }
-          />
+          <Route path="/discover" element={<DiscoverPage />} />
           <Route
             path="/matches"
             element={

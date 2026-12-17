@@ -73,4 +73,25 @@ export const api = {
   parseResume: (id) => request(`/resumes/${id}/parse`, { method: 'POST' }),
   getParsedData: (id) => request(`/resumes/${id}/parsed-data`),
   setPrimaryResume: (id) => request(`/resumes/${id}/set-primary`, { method: 'PUT' }),
+
+  // Jobs Discovery
+  listJobs: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        qs.set(k, String(v));
+      }
+    });
+    const query = qs.toString();
+    return request(`/jobs${query ? `?${query}` : ''}`);
+  },
+  getJob: (id) => request(`/jobs/${id}`),
+  discoverJobs: (payload) =>
+    request('/jobs/discover', { method: 'POST', body: JSON.stringify(payload) }),
+  getJobSources: () => request('/jobs/sources'),
+  getJobStats: () => request('/jobs/stats'),
+  getJobFilters: () => request('/jobs/filters'),
+  saveJob: (id) => request(`/jobs/${id}/save`, { method: 'POST' }),
+  unsaveJob: (id) => request(`/jobs/${id}/save`, { method: 'DELETE' }),
+  listSavedJobs: () => request('/jobs/saved'),
 };

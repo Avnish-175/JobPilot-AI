@@ -7,6 +7,7 @@ from app.models.candidate_details import (
     CandidateSkill,
 )
 from app.models.candidate_profile import CandidateProfile
+from app.models.job import Job, JobSearch, SavedJob
 from app.models.resume import Resume
 
 __all__ = [
@@ -18,4 +19,7 @@ __all__ = [
     "CandidateProject",
     "CandidateExperience",
     "CandidateCertification",
+    "Job",
+    "JobSearch",
+    "SavedJob",
 ]

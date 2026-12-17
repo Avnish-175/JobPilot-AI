@@ -20,6 +20,9 @@
 - **Referrals:** `referral_contacts`, `referral_outreach`
 - **System & Automation:** `automation_runs`, `notifications`, `user_settings`, `audit_events`
 
-## 3. Job-Source Adapter Architecture
+## 3. Job-Source Adapter Architecture (Phase 2)
 
-`backend/app/integrations/base.py` defines `JobSourceAdapter` (abstract base class) and `NormalizedJob` (standard dataclass). `registry.py` registers supported source keys (`greenhouse`, `lever`, `ashby`, `smartrecruiters`, `linkedin`, `indeed`, `naukri`, `glassdoor`, `internshala`, `wellfound`, `yc_work_at_a_startup`, `company_career_page`, `rss_feed`) for future phases.
+`backend/app/integrations/base.py` defines `JobSourceAdapter` and `NormalizedJob`.
+- **Active ATS Adapters (`backend/app/integrations/ats_adapters.py`):** Greenhouse, Lever, Ashby, and SmartRecruiters using their public job-board endpoints, configured via `backend/app/integrations/boards_config.py`.
+- **Manual Link / Limited Sources:** LinkedIn, Indeed, Naukri, Glassdoor, Internshala, Wellfound, YC Work at a Startup, Company Career Pages, and RSS Feeds are tracked honestly in `registry.py` without unauthorized scraping.
+- **Deduplication & Refresh:** `JobDiscoveryService` deduplicates by `(source_name, external_source_id)` and `normalized_apply_url`, updating `last_verified_at` on refresh.
