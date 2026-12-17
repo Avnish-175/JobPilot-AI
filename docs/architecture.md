@@ -53,19 +53,9 @@
 - Outreach messages are editable drafts; sending remains a manual user action.
 
 
-## 7. Application Form Inspection (Phase 6)
+## 7. Controlled Application Form Preparation (Phase 6B)
 
-- Applications are unique per candidate/job. Selected tailored resumes and cover letters must belong to the active candidate and selected job.
-- Playwright is limited to public HTTP(S) destinations, rejects private/non-global addresses and unusual ports, and rechecks navigations and subresource requests.
-- Inspection only detects standard form controls and suggests values from candidate profile fields. It does not attach documents, populate the browser form, or click a website's submit button.
-- CAPTCHA, MFA, login gates, and unsafe navigation pause inspection. Candidates must complete the actual application manually on the original site.
-- The API's manual submission record remains `unconfirmed`; no user-supplied reference is treated as independently verified proof.
-
-
-## 7. Application Form Inspection (Phase 6)
-
-- Applications are unique per candidate/job. Selected tailored resumes and cover letters must belong to the active candidate and selected job.
-- Playwright is limited to public HTTP(S) destinations, rejects private/non-global addresses and unusual ports, and rechecks navigations and subresource requests.
-- Inspection detects standard form controls and suggests values from candidate profile fields. It does not attach documents, populate the browser form, or click the website's submit button.
-- CAPTCHA, MFA, login gates, and unsafe navigation pause inspection. Candidates complete the actual application manually on the original site.
-- The manual submission record remains `unconfirmed`; a user-entered reference is not independently verified proof.
+- Playwright inspects and fills supported public HTTP(S) form controls using only candidate field values reviewed in JobPilot. It never clicks the site final submit button.
+- Browser requests are checked for public destinations, including redirects and subresources; CAPTCHA, MFA, login gates, and unsafe navigation pause the run. DNS rebinding remains a residual risk because DNS validation and the browser connection resolution are separate.
+- Resume and cover-letter attachments are selected from generated-document records belonging to the active candidate and job. File paths are constrained to private `storage/generated_documents/` and PDF/DOCX files.
+- The Automation Center lists exported documents for the selected job, lets the candidate choose which documents to attach, and leaves the application at `ready_for_review`. Actual submission remains manual; candidate-reported attempts remain `unconfirmed`.
