@@ -64,7 +64,7 @@ function SidebarContent({ onNavigate }) {
       </nav>
 
       <div className="border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
-        Phase 0 · Foundation
+        Phase 7 · Application Tracking
       </div>
     </div>
   );
