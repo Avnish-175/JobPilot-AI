@@ -195,7 +195,7 @@ export function PreparationPage() {
         </div>
       )}
 
-      <Card title="1. Select Target Job & Base Resume">
+      <Card title="1. Select Target Job & Reference Resume">
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="block text-xs font-medium text-slate-600">Target Job</label>
