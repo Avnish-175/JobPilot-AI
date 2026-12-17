@@ -2,7 +2,7 @@
 
 Local-first, AI-powered job discovery and application management platform for personal use.
 
-## Implemented: Phases 0–5
+## Implemented: Phases 0–6
 
 The repository currently includes:
 - Modular FastAPI backend with PostgreSQL, SQLAlchemy, and a linked Alembic migration history
@@ -15,6 +15,7 @@ The repository currently includes:
 - Job-specific resume tailoring and editable cover letters generated from candidate profile facts
 - Private ATS-friendly PDF/DOCX export for tailored resumes and cover letters
 - Referral contact management from user-provided public company pages, verification states, and editable outreach tracking
+- Playwright-based inspection of public application forms, candidate profile field suggestions, and manual submission tracking (form submission is not automated or verified)
 - Job search, filtering, pagination, bookmarking, source-status reporting, and discovery refresh APIs
 - Honest manual-link/limited status for sources without permitted automated adapters
 - React (JSX) + Vite + Tailwind CSS frontend with dashboard, resume management, and profile settings
@@ -26,7 +27,7 @@ The repository currently includes:
 - **Backend:** Python, FastAPI, SQLAlchemy, Pydantic, Alembic
 - **Database:** PostgreSQL
 - **AI (Planned / Configured):** Ollama (local), Sentence Transformers, Scikit-learn
-- **Automation & Parsing (Planned):** Playwright, APScheduler, PyMuPDF, python-docx
+- **Automation & Parsing:** Playwright (public form inspection only), PyMuPDF, python-docx; APScheduler planned
 
 ## Local Setup (Windows PowerShell)
 
@@ -90,7 +91,7 @@ JobPilot-AI/
       repositories/     # Data access layer
       services/         # Business logic
       integrations/     # Extensible job-source adapters
-      automation/       # Future Playwright/APScheduler tasks
+      automation/       # Playwright form inspection
       utils/             # Shared helpers
     alembic/             # Database migrations
     requirements.txt
