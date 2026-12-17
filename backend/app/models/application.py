@@ -51,6 +51,16 @@ class Application(TimestampMixin, Base):
     recruiter_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     interview_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    job: Mapped["Job"] = relationship()
+
+    @property
+    def job_title(self) -> Optional[str]:
+        return self.job.title if self.job else None
+
+    @property
+    def company_name(self) -> Optional[str]:
+        return self.job.company_name if self.job else None
+
     fields: Mapped[List["ApplicationField"]] = relationship(
         back_populates="application", cascade="all, delete-orphan"
     )
