@@ -13,9 +13,8 @@
 - `candidate_profiles`, resumes, structured candidate education/skills/projects/experience/certifications.\n- `jobs`, `job_searches`, and `saved_jobs` for normalized opportunities and bookmarks.
 
 ### Planned for Upcoming Phases
-- **Candidate & Resume:** `education`, `skills`, `projects`, `experience`, `resumes`
-- **Job Discovery:** `companies`, `job_sources`, `jobs`, `job_skills`
-- **Matching & Eligibility:** `job_matches`, `eligibility_checks`
+- **Applications & Docs:** `applications`, `application_documents`, `application_events`
+- **Referrals:** `referral_contacts`, `referral_outreach`
 - **Applications & Docs:** `applications`, `application_documents`, `application_events`
 - **Referrals:** `referral_contacts`, `referral_outreach`
 - **System & Automation:** `automation_runs`, `notifications`, `user_settings`, `audit_events`
