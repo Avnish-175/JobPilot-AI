@@ -40,6 +40,7 @@ class FillResult:
     filled_fields: List[str] = field(default_factory=list)
     attached_files: List[str] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
+    browser_session_active: bool = False
 
 
 def _is_public_http_url(url: str) -> bool:
