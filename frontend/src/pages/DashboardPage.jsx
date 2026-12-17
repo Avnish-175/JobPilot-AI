@@ -217,7 +217,7 @@ export function DashboardPage() {
               <div className="divide-y divide-slate-100">
                 {recentApplications.map((app) => (
                   <div key={app.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                    <span className="font-medium text-slate-800">Application #{app.id} · Job #{app.job_id}</span>
+                    <span className="font-medium text-slate-800">{app.job_title || `Job #${app.job_id}`} · {app.company_name || 'Company not available'}</span>
                     <Badge variant="primary">{app.status}</Badge>
                   </div>
                 ))}
