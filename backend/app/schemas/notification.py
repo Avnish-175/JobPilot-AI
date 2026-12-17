@@ -1,7 +1,8 @@
 from datetime import datetime
 from typing import Optional
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class NotificationResponse(BaseModel):
@@ -43,3 +44,14 @@ class NotificationPreferenceUpdate(BaseModel):
     discovery_frequency_hours: Optional[int] = Field(default=None, ge=1, le=168)
     reminder_lead_hours: Optional[int] = Field(default=None, ge=1, le=168)
     timezone: Optional[str] = Field(default=None, min_length=1, max_length=64)
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return value
+        try:
+            ZoneInfo(value)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError("timezone must be a valid IANA timezone name") from exc
+        return value
