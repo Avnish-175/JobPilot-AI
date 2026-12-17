@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -13,7 +13,7 @@ class ReferralContactCreate(BaseModel):
     profile_url: str = Field(min_length=1, max_length=1000)
     public_email: Optional[str] = Field(default=None, max_length=255)
     source_url: str = Field(min_length=1, max_length=1000)
-    verification_status: str = Field(default="user_verified")
+    verification_status: Literal["unverified", "public_verified", "user_verified"] = "unverified"
 
 
 class ReferralContactUpdate(BaseModel):
@@ -21,7 +21,7 @@ class ReferralContactUpdate(BaseModel):
     title: Optional[str] = Field(default=None, max_length=255)
     department: Optional[str] = Field(default=None, max_length=150)
     public_email: Optional[str] = Field(default=None, max_length=255)
-    verification_status: Optional[str] = None
+    verification_status: Optional[Literal["unverified", "public_verified", "user_verified"]] = None
 
 
 class ReferralDiscoverRequest(BaseModel):
@@ -59,7 +59,7 @@ class OutreachDraftRequest(BaseModel):
 
 
 class OutreachUpdateRequest(BaseModel):
-    message: Optional[str] = None
+    message: Optional[str] = Field(default=None, min_length=1, max_length=10000)
     status: Optional[str] = Field(
         default=None,
         pattern="^(Draft|Ready to Send|Sent|Replied|No Response|Closed)$",
