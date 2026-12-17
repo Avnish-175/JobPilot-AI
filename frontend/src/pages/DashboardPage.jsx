@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Compass, FileText, Settings, Sparkles } from 'lucide-react';
+import { FileText, Settings } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
-import { EmptyState } from '../components/ui/EmptyState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { api } from '../services/api';
 
@@ -189,29 +188,30 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <EmptyState
-        icon={Compass}
-        title="Job Discovery & Matching Start in Phase 1"
-        description="No jobs, resumes, or applications have been added yet. Once Phase 1 is implemented, discovered jobs, AI match scores, and application activity will appear here."
-        action={
-          <div className="flex flex-wrap justify-center gap-3">
-            <Link
-              to="/discover"
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-            >
-              <Sparkles className="h-4 w-4" />
-              View Planned Sources
-            </Link>
-            <Link
-              to="/resumes"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <FileText className="h-4 w-4" />
-              My Resumes
+      <Card title="AI Job Matching" description="Your latest match and eligibility results">
+        {matchStats ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {[
+              ['Matched Jobs', matchStats.total_matched_jobs],
+              ['High Matches', matchStats.highly_matched_jobs],
+              ['Eligible', matchStats.eligible_jobs],
+              ['Potentially Eligible', matchStats.potentially_eligible_jobs],
+              ['Needs Review', matchStats.unknown_eligibility_jobs],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <p className="text-xs font-medium text-slate-500">{label}</p>
+                <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
+              </div>
+            ))}
+            <Link to="/matches" className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
+              View matched jobs
             </Link>
           </div>
-        }
-      />
+        ) : (
+          <p className="text-sm text-slate-500">Matching statistics are not available yet.</p>
+        )}
+      </Card>
+
     </div>
   );
 }
