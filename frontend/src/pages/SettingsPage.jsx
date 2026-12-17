@@ -53,6 +53,10 @@ export function SettingsPage() {
       full_name: form.full_name,
       email: form.email || null,
       phone: form.phone || null,
+      location: form.location || null,
+      linkedin_url: form.linkedin_url || null,
+      github_url: form.github_url || null,
+      portfolio_url: form.portfolio_url || null,
       education: form.education,
       graduation_year: Number(form.graduation_year),
       experience_level: form.experience_level,
@@ -157,6 +161,49 @@ export function SettingsPage() {
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                 placeholder="+91 ..."
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-medium text-slate-700">Current Location</label>
+              <input
+                type="text"
+                value={form.location || ''}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                placeholder="City, State, Country"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700">LinkedIn URL</label>
+              <input
+                type="url"
+                value={form.linkedin_url || ''}
+                onChange={(e) => setForm({ ...form, linkedin_url: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                placeholder="https://linkedin.com/in/..."
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700">GitHub URL</label>
+              <input
+                type="url"
+                value={form.github_url || ''}
+                onChange={(e) => setForm({ ...form, github_url: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                placeholder="https://github.com/..."
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700">Portfolio URL</label>
+              <input
+                type="url"
+                value={form.portfolio_url || ''}
+                onChange={(e) => setForm({ ...form, portfolio_url: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                placeholder="https://..."
               />
             </div>
           </div>
