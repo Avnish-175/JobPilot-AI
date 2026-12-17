@@ -18,9 +18,16 @@ async def _get_json_with_retry(
     for attempt in range(MAX_RETRIES + 1):
         try:
             response = await client.get(url, params=params, timeout=REQUEST_TIMEOUT)
-            if response.status_code == 429 and attempt < MAX_RETRIES:
-                await asyncio.sleep(1.5 * (attempt + 1))
-                continue
+            if response.status_code == 429 or response.status_code >= 500:
+                if attempt < MAX_RETRIES:
+                    retry_after = response.headers.get("Retry-After")
+                    try:
+                        delay = min(float(retry_after), 10.0) if retry_after else 1.5 * (attempt + 1)
+                    except ValueError:
+                        delay = 1.5 * (attempt + 1)
+                    await asyncio.sleep(delay)
+                    continue
+                return None
             if response.status_code >= 400:
                 return None
             return response.json()
