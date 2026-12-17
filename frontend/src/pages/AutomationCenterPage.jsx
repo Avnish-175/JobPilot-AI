@@ -21,6 +21,7 @@ export function AutomationCenterPage() {
   const [generatedDocuments, setGeneratedDocuments] = useState([]);
   const [selectedResumeId, setSelectedResumeId] = useState('');
   const [selectedCoverLetterId, setSelectedCoverLetterId] = useState('');
+  const [browserSession, setBrowserSession] = useState({ active: false, url: null, message: '' });
   const [selectedJobId, setSelectedJobId] = useState('');
   const [activeApp, setActiveApp] = useState(null);
   const [confirmationRef, setConfirmationRef] = useState('');
@@ -147,7 +148,7 @@ export function AutomationCenterPage() {
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Automation Center</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Inspect supported public forms and prepare answers for your review. This phase does not submit forms; CAPTCHA, MFA, and login gates require manual handling.
+          Prepare supported public forms in a visible browser for your review. JobPilot never clicks the final submit button; CAPTCHA, MFA, and login gates require manual handling.
         </p>
       </div>
 
@@ -218,6 +219,8 @@ export function AutomationCenterPage() {
                       selectedCoverLetterId || null
                     );
                     setActiveApp(updated);
+                    const session = await api.getApplicationBrowserSession(activeApp.id);
+                    setBrowserSession(session);
                     await loadAll();
                     setFeedback({
                       type: updated.status === 'paused' ? 'warning' : 'success',
