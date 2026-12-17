@@ -97,20 +97,81 @@ def _write_docx(destination: Path, lines: List[str]) -> None:
 
 
 def _write_pdf(destination: Path, lines: List[str]) -> None:
+    """Write wrapped text without silently dropping lines that exceed a PDF text box."""
     doc = fitz.open()
     page = doc.new_page()
-    y = 50
+    font = fitz.Font("helv")
+    font_size = 10.5
+    line_height = 15
     margin_x = 50
     max_width = 495
+    bottom = 790
+    y = 50
 
-    for line in lines:
-        if y > 770:
-            page = doc.new_page()
-            y = 50
-        rect = fitz.Rect(margin_x, y, margin_x + max_width, y + 60)
-        rc = page.insert_textbox(rect, line, fontsize=10.5, fontname="helv")
-        used_lines = max(1, len(line) // 85 + 1)
-        y += 15 * used_lines if rc >= 0 else 18
+    def add_page() -> None:
+        nonlocal page, y
+        page = doc.new_page()
+        y = 50
+
+    for raw_line in lines:
+        # The built-in Helvetica font is WinAnsi; normalize common punctuation first.
+        line = (
+            str(raw_line)
+            .replace("\u2014", "-")
+            .replace("\u2013", "-")
+            .replace("\u2018", "'")
+            .replace("\u2019", "'")
+            .replace("\u201c", '"')
+            .replace("\u201d", '"')
+            .replace("\u2022", "-")
+        )
+        line = line.encode("cp1252", errors="replace").decode("cp1252")
+
+        if not line.strip():
+            y += line_height
+            if y > bottom:
+                add_page()
+            continue
+
+        words = line.split()
+        wrapped: List[str] = []
+        current = ""
+        for word in words:
+            candidate = f"{current} {word}".strip()
+            if font.text_length(candidate, fontsize=font_size) <= max_width:
+                current = candidate
+                continue
+
+            if current:
+                wrapped.append(current)
+                current = ""
+
+            # Keep even unusually long unbroken tokens inside the printable width.
+            if font.text_length(word, fontsize=font_size) <= max_width:
+                current = word
+            else:
+                fragment = ""
+                for character in word:
+                    if font.text_length(fragment + character, fontsize=font_size) > max_width and fragment:
+                        wrapped.append(fragment)
+                        fragment = character
+                    else:
+                        fragment += character
+                current = fragment
+
+        if current:
+            wrapped.append(current)
+
+        for wrapped_line in wrapped:
+            if y > bottom:
+                add_page()
+            page.insert_text(
+                (margin_x, y),
+                wrapped_line,
+                fontsize=font_size,
+                fontname="helv",
+            )
+            y += line_height
 
     doc.save(str(destination))
     doc.close()
