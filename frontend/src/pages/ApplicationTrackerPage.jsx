@@ -47,6 +47,9 @@ export function ApplicationTrackerPage() {
   const [apps, setApps] = useState([]);
   const [stats, setStats] = useState(null);
   const [statusFilter, setStatusFilter] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [selected, setSelected] = useState(null);
   const [newNote, setNewNote] = useState('');
   const [followUpDate, setFollowUpDate] = useState('');
@@ -77,9 +80,16 @@ export function ApplicationTrackerPage() {
     loadData();
   }, []);
 
-  const filtered = statusFilter
-    ? apps.filter((a) => displayStatus(a.status) === statusFilter)
-    : apps;
+  const filtered = apps.filter((app) => {
+    const statusMatches = !statusFilter || displayStatus(app.status) === statusFilter;
+    const search = searchTerm.trim().toLowerCase();
+    const textMatches = !search || [app.job_title, app.company_name, app.application_url, String(app.job_id)]
+      .some((value) => (value || '').toLowerCase().includes(search));
+    const created = new Date(app.created_at);
+    const fromMatches = !dateFrom || created >= new Date(dateFrom);
+    const toMatches = !dateTo || created < new Date(new Date(dateTo).getTime() + 86400000);
+    return statusMatches && textMatches && fromMatches && toMatches;
+  });
 
   return (
     <div className="space-y-6">
@@ -123,6 +133,9 @@ export function ApplicationTrackerPage() {
       )}
 
       <div className="flex flex-wrap gap-3">
+        <input type="search" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search company, role, or URL" className="min-w-56 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+        <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="Applications from date" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+        <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="Applications to date" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -157,7 +170,7 @@ export function ApplicationTrackerPage() {
                     }}
                     className="text-sm font-semibold text-slate-900 hover:text-indigo-600"
                   >
-                    Application #{app.id} — Job #{app.job_id}
+                    {app.job_title || `Job #${app.job_id}`} · {app.company_name || 'Company not available'}
                   </button>
                   <p className="mt-0.5 text-xs text-slate-500">
                     Updated {new Date(app.updated_at).toLocaleString()}
@@ -185,7 +198,7 @@ export function ApplicationTrackerPage() {
 
       {selected && (
         <Card
-          title={`Application #${selected.id} Details`}
+          title={`${selected.job_title || `Application #${selected.id}`} · ${selected.company_name || 'Company not available'}`}
           description={selected.application_url}
           action={
             <select
