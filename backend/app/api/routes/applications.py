@@ -1,6 +1,7 @@
 from typing import List
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -10,6 +11,10 @@ from app.schemas.application import (
     ApplicationResponse,
     ApplicationSubmitApproval,
     BrowserSessionResponse,
+    ApplicationStatsResponse,
+    ApplicationStatusUpdate,
+    ApplicationFollowUpUpdate,
+    ApplicationNoteCreate,
 )
 from app.services.application_service import ApplicationService
 
