@@ -60,3 +60,9 @@ class ApplicationResponse(BaseModel):
     updated_at: datetime
     fields: List[ApplicationFieldSchema] = Field(default_factory=list)
     runs: List[AutomationRunSchema] = Field(default_factory=list)
+
+
+class BrowserSessionResponse(BaseModel):
+    active: bool
+    url: Optional[str] = None
+    message: str
