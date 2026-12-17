@@ -1,3 +1,9 @@
+from app.models.application import (
+    Application,
+    ApplicationField,
+    ApplicationProof,
+    AutomationRun,
+)
 from app.models.base import Base
 from app.models.candidate_details import (
     CandidateCertification,
@@ -31,4 +37,8 @@ __all__ = [
     "GeneratedDocument",
     "ReferralContact",
     "ReferralOutreach",
+    "Application",
+    "ApplicationField",
+    "AutomationRun",
+    "ApplicationProof",
 ]

@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { AppShell } from './layouts/AppShell';
+import { AutomationCenterPage } from './pages/AutomationCenterPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DiscoverPage } from './pages/DiscoverPage';
 import { MatchesPage } from './pages/MatchesPage';
@@ -30,18 +31,7 @@ export function App() {
           <Route path="/resumes" element={<ResumesPage />} />
           <Route path="/referrals" element={<ReferralsPage />} />
           <Route path="/applications" element={<PreparationPage />} />
-          <Route
-            path="/automation"
-            element={
-              <PlaceholderPage
-                title="Automation Center"
-                subtitle="Scheduled discovery tasks and supported form automation."
-                icon={Bot}
-                emptyTitle="Automation Center Idle"
-                emptyDescription="APScheduler discovery jobs and Playwright-assisted workflows will be managed here in later phases."
-              />
-            }
-          />
+          <Route path="/automation" element={<AutomationCenterPage />} />
           <Route
             path="/analytics"
             element={

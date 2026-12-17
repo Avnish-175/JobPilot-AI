@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.routes.applications import router as applications_router
 from app.api.routes.health import router as health_router
 from app.api.routes.jobs import router as jobs_router
 from app.api.routes.matches import router as matches_router
@@ -17,4 +18,5 @@ api_router.include_router(jobs_router)
 api_router.include_router(matches_router)
 api_router.include_router(preparation_router)
 api_router.include_router(referrals_router)
+api_router.include_router(applications_router)
 api_router.include_router(sources_router)

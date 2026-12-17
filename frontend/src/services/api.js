@@ -165,4 +165,15 @@ export const api = {
     request(`/referrals/outreach${contactId ? `?contact_id=${contactId}` : ''}`),
   updateOutreach: (id, payload) =>
     request(`/referrals/outreach/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+
+  // Application Automation (Phase 6)
+  createApplication: (payload) =>
+    request('/applications', { method: 'POST', body: JSON.stringify(payload) }),
+  listApplications: () => request('/applications'),
+  inspectApplication: (id) =>
+    request(`/applications/${id}/inspect`, { method: 'POST' }),
+  updateApplicationFields: (id, updates) =>
+    request(`/applications/${id}/fields`, { method: 'PUT', body: JSON.stringify(updates) }),
+  submitApplication: (id, payload) =>
+    request(`/applications/${id}/submit`, { method: 'POST', body: JSON.stringify(payload) }),
 };
