@@ -268,7 +268,7 @@ export function AutomationCenterPage() {
                     setBusy(false);
                   }
                 }}
-                disabled={busy}
+                disabled={busy || browserSession.active}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-900"
               >
                 <Bot className="h-3.5 w-3.5" />
