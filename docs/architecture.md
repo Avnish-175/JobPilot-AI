@@ -60,3 +60,12 @@
 - Inspection only detects standard form controls and suggests values from candidate profile fields. It does not attach documents, populate the browser form, or click a website's submit button.
 - CAPTCHA, MFA, login gates, and unsafe navigation pause inspection. Candidates must complete the actual application manually on the original site.
 - The API's manual submission record remains `unconfirmed`; no user-supplied reference is treated as independently verified proof.
+
+
+## 7. Application Form Inspection (Phase 6)
+
+- Applications are unique per candidate/job. Selected tailored resumes and cover letters must belong to the active candidate and selected job.
+- Playwright is limited to public HTTP(S) destinations, rejects private/non-global addresses and unusual ports, and rechecks navigations and subresource requests.
+- Inspection detects standard form controls and suggests values from candidate profile fields. It does not attach documents, populate the browser form, or click the website's submit button.
+- CAPTCHA, MFA, login gates, and unsafe navigation pause inspection. Candidates complete the actual application manually on the original site.
+- The manual submission record remains `unconfirmed`; a user-entered reference is not independently verified proof.
