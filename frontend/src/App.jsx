@@ -13,6 +13,7 @@ import { AppShell } from './layouts/AppShell';
 import { DashboardPage } from './pages/DashboardPage';
 import { DiscoverPage } from './pages/DiscoverPage';
 import { MatchesPage } from './pages/MatchesPage';
+import { PreparationPage } from './pages/PreparationPage';
 import { ResumesPage } from './pages/ResumesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
@@ -38,18 +39,7 @@ export function App() {
               />
             }
           />
-          <Route
-            path="/applications"
-            element={
-              <PlaceholderPage
-                title="Applications"
-                subtitle="Track submitted applications, statuses, and proofs."
-                icon={Briefcase}
-                emptyTitle="No Applications Tracked"
-                emptyDescription="Your submitted applications, generated cover letters, and status timeline will appear here."
-              />
-            }
-          />
+          <Route path="/applications" element={<PreparationPage />} />
           <Route
             path="/automation"
             element={

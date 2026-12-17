@@ -110,4 +110,37 @@ export const api = {
   },
   getMatchStats: () => request('/matches/stats'),
   getJobMatch: (jobId) => request(`/matches/${jobId}`),
+
+  // Application Preparation (Phase 4)
+  generateTailoredResume: (payload) =>
+    request('/preparation/tailored-resumes', { method: 'POST', body: JSON.stringify(payload) }),
+  listTailoredResumes: (jobId) =>
+    request(`/preparation/tailored-resumes${jobId ? `?job_id=${jobId}` : ''}`),
+  updateTailoredResume: (id, content_json) =>
+    request(`/preparation/tailored-resumes/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ content_json }),
+    }),
+  exportTailoredResume: (id, fileFormat = 'pdf') =>
+    request(`/preparation/tailored-resumes/${id}/export?file_format=${fileFormat}`, {
+      method: 'POST',
+    }),
+  generateCoverLetter: (jobId) =>
+    request('/preparation/cover-letters', {
+      method: 'POST',
+      body: JSON.stringify({ job_id: jobId }),
+    }),
+  listCoverLetters: (jobId) =>
+    request(`/preparation/cover-letters${jobId ? `?job_id=${jobId}` : ''}`),
+  updateCoverLetter: (id, content) =>
+    request(`/preparation/cover-letters/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ content }),
+    }),
+  exportCoverLetter: (id, fileFormat = 'pdf') =>
+    request(`/preparation/cover-letters/${id}/export?file_format=${fileFormat}`, {
+      method: 'POST',
+    }),
+  getDocumentDownloadUrl: (documentId) =>
+    `${API_BASE_URL}/preparation/documents/${documentId}/download`,
 };
