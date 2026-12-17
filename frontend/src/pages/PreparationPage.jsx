@@ -212,13 +212,13 @@ export function PreparationPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-600">Base Resume</label>
+            <label className="block text-xs font-medium text-slate-600">Reference Resume</label>
             <select
               value={selectedResumeId}
               onChange={(e) => setSelectedResumeId(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             >
-              <option value="">Verified Profile Only</option>
+              <option value="">No reference resume selected</option>
               {resumes.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.original_filename} {r.is_primary ? '(Primary)' : ''}
