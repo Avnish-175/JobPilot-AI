@@ -6,7 +6,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { api } from '../services/api';
 
-const LIFECYCLE_STATUSES = [
+const TRANSITIONS = {\n  Preparing: ['Ready for Review', 'Failed', 'Withdrawn', 'Expired'],\n  'Ready for Review': ['Unconfirmed', 'Applied', 'Failed', 'Withdrawn', 'Expired'],\n  Unconfirmed: ['Applied', 'Assessment', 'Interview', 'Rejected', 'Withdrawn', 'Expired'],\n  Applied: ['Assessment', 'Interview', 'Offer', 'Rejected', 'Withdrawn', 'Expired'],\n  Assessment: ['Interview', 'Offer', 'Rejected', 'Withdrawn', 'Expired'],\n  Interview: ['Offer', 'Rejected', 'Withdrawn', 'Expired'],\n  Offer: ['Rejected', 'Withdrawn'],\n  Rejected: [], Withdrawn: [], Expired: [], Failed: ['Preparing', 'Withdrawn'],\n};\n\nconst LIFECYCLE_STATUSES = [
   'Preparing',
   'Ready for Review',
   'Applied',
