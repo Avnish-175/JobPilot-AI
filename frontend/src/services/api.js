@@ -180,6 +180,9 @@ export const api = {
     const q = qs.toString();
     return request(`/applications/${id}/fill${q ? `?${q}` : ''}`, { method: 'POST' });
   },
+  getApplicationBrowserSession: (id) => request(`/applications/${id}/browser-session`),
+  closeApplicationBrowserSession: (id) => request(`/applications/${id}/browser-session/close`, { method: 'POST' }),
+  syncApplicationBrowserForm: (id) => request(`/applications/${id}/browser-session/sync`, { method: 'POST' }),
   updateApplicationFields: (id, updates) =>
     request(`/applications/${id}/fields`, { method: 'PUT', body: JSON.stringify(updates) }),
   submitApplication: (id, payload) =>

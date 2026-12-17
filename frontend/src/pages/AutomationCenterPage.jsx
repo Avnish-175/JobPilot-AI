@@ -21,6 +21,7 @@ export function AutomationCenterPage() {
   const [generatedDocuments, setGeneratedDocuments] = useState([]);
   const [selectedResumeId, setSelectedResumeId] = useState('');
   const [selectedCoverLetterId, setSelectedCoverLetterId] = useState('');
+  const [browserSession, setBrowserSession] = useState({ active: false, url: null, message: '' });
   const [selectedJobId, setSelectedJobId] = useState('');
   const [activeApp, setActiveApp] = useState(null);
   const [confirmationRef, setConfirmationRef] = useState('');
@@ -61,6 +62,9 @@ export function AutomationCenterPage() {
       .catch(() => { if (!cancelled) setGeneratedDocuments([]); });
     setSelectedResumeId(activeApp.tailored_resume_id ? String(activeApp.tailored_resume_id) : '');
     setSelectedCoverLetterId(activeApp.cover_letter_id ? String(activeApp.cover_letter_id) : '');
+    api.getApplicationBrowserSession(activeApp.id)
+      .then((session) => { if (!cancelled) setBrowserSession(session); })
+      .catch(() => { if (!cancelled) setBrowserSession({ active: false, url: null, message: '' }); });
     return () => { cancelled = true; };
   }, [activeApp?.id, activeApp?.job_id]);
 
@@ -147,7 +151,7 @@ export function AutomationCenterPage() {
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Automation Center</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Inspect supported public forms and prepare answers for your review. This phase does not submit forms; CAPTCHA, MFA, and login gates require manual handling.
+          Prepare supported public forms in a visible browser for your review. JobPilot never clicks the final submit button; CAPTCHA, MFA, and login gates require manual handling.
         </p>
       </div>
 
@@ -197,6 +201,53 @@ export function AutomationCenterPage() {
           action={<Badge variant={STATUS_BADGE[activeApp.status] || 'neutral'}>{activeApp.status}</Badge>}
         >
           <div className="space-y-4">
+            {browserSession.active && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                <div className="text-xs text-emerald-900">
+                  <p className="font-semibold">Live application browser is open</p>
+                  <p>{browserSession.message} Review or correct the actual form in the separate browser window.</p>
+                  <p className="mt-1 break-all text-emerald-700">{browserSession.url}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const updated = await api.syncApplicationBrowserForm(activeApp.id);
+                      setActiveApp(updated);
+                      setFeedback({ type: 'success', message: 'Candidate-reviewed form values saved to this application.' });
+                    } catch (err) {
+                      setFeedback({ type: 'error', message: err.message || 'Could not save browser form changes.' });
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-emerald-800"
+                >
+                  Save Browser Changes
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const result = await api.closeApplicationBrowserSession(activeApp.id);
+                      setBrowserSession(result);
+                      setFeedback({ type: 'success', message: result.message });
+                    } catch (err) {
+                      setFeedback({ type: 'error', message: err.message || 'Could not close browser session.' });
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-emerald-800"
+                >
+                  Close Browser Session
+                </button>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -218,6 +269,8 @@ export function AutomationCenterPage() {
                       selectedCoverLetterId || null
                     );
                     setActiveApp(updated);
+                    const session = await api.getApplicationBrowserSession(activeApp.id);
+                    setBrowserSession(session);
                     await loadAll();
                     setFeedback({
                       type: updated.status === 'paused' ? 'warning' : 'success',
@@ -234,7 +287,7 @@ export function AutomationCenterPage() {
                     setBusy(false);
                   }
                 }}
-                disabled={busy}
+                disabled={busy || browserSession.active}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-900"
               >
                 <Bot className="h-3.5 w-3.5" />

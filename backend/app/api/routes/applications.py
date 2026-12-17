@@ -9,6 +9,7 @@ from app.schemas.application import (
     ApplicationFieldUpdateItem,
     ApplicationResponse,
     ApplicationSubmitApproval,
+    BrowserSessionResponse,
 )
 from app.services.application_service import ApplicationService
 
@@ -75,3 +76,24 @@ def approve_and_submit(
     db: Session = Depends(get_db),
 ) -> ApplicationResponse:
     return ApplicationService(db).approve_and_record_submission(application_id, payload)
+
+
+@router.get("/{application_id}/browser-session", response_model=BrowserSessionResponse)
+async def get_application_browser_session(
+    application_id: int, db: Session = Depends(get_db)
+) -> BrowserSessionResponse:
+    return await ApplicationService(db).get_browser_session(application_id)
+
+
+@router.post("/{application_id}/browser-session/close", response_model=BrowserSessionResponse)
+async def close_application_browser_session(
+    application_id: int, db: Session = Depends(get_db)
+) -> BrowserSessionResponse:
+    return await ApplicationService(db).close_browser(application_id)
+
+
+@router.post("/{application_id}/browser-session/sync", response_model=ApplicationResponse)
+async def sync_application_browser_form(
+    application_id: int, db: Session = Depends(get_db)
+) -> ApplicationResponse:
+    return await ApplicationService(db).sync_browser_form(application_id)
