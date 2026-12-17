@@ -25,6 +25,12 @@
 - Phase 6B adds controlled filling of reviewed candidate field values and private generated document attachments. JobPilot does not click final submission; candidate-reported attempts remain **Unconfirmed**.
 - URL validation rejects non-public destinations and rechecks browser requests. DNS rebinding remains a residual risk of browser-based URL inspection.
 
+### Implemented in Phase 7
+- `application_events` and `application_notes` provide chronological activity and candidate-owned notes. Applications include follow-up, recruiter, and interview metadata.
+- Status changes are validated and recorded with source and timestamp. Legacy `paused` and `submitted` values are normalized for tracker display; candidate-reported submissions remain `Unconfirmed` without independent confirmation.
+- Evidence uploads use randomized private filenames, size/extension/signature checks, candidate ownership, and path-contained downloads.
+- `/tracker` provides status, timeline, notes, follow-ups, and evidence management; dashboard displays application pipeline statistics.
+
 ### Planned for Upcoming Phases
 - **System:** notifications, user_settings, audit_events
 
