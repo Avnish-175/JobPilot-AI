@@ -2,7 +2,7 @@
 
 Local-first, AI-powered job discovery and application management platform for personal use.
 
-## Implemented: Phases 0–6
+## Implemented: Phases 0–6B
 
 The repository currently includes:
 - Modular FastAPI backend with PostgreSQL, SQLAlchemy, and a linked Alembic migration history
@@ -15,8 +15,7 @@ The repository currently includes:
 - Job-specific resume tailoring and editable cover letters generated from candidate profile facts
 - Private ATS-friendly PDF/DOCX export for tailored resumes and cover letters
 - Referral contact management from user-provided public company pages, verification states, and editable outreach tracking
-- Playwright-based inspection of public application forms and candidate field suggestions; submission remains manual and unverified
-- Playwright-based inspection of public application forms, candidate profile field suggestions, and manual submission tracking (form submission is not automated or verified)
+- Playwright-based public application form inspection, controlled filling of mapped candidate fields, and attachment of selected private generated resume/cover-letter files; automation stops at `ready_for_review` and never clicks the final submit button
 - Job search, filtering, pagination, bookmarking, source-status reporting, and discovery refresh APIs
 - Honest manual-link/limited status for sources without permitted automated adapters
 - React (JSX) + Vite + Tailwind CSS frontend with dashboard, resume management, and profile settings
@@ -28,7 +27,7 @@ The repository currently includes:
 - **Backend:** Python, FastAPI, SQLAlchemy, Pydantic, Alembic
 - **Database:** PostgreSQL
 - **AI (Planned / Configured):** Ollama (local), Sentence Transformers, Scikit-learn
-- **Automation & Parsing:** Playwright (public form inspection only), PyMuPDF, python-docx; APScheduler planned
+- **Automation & Parsing:** Playwright (controlled public form filling and document attachment; no final submission), PyMuPDF, python-docx; APScheduler planned
 
 ## Local Setup (Windows PowerShell)
 
@@ -92,7 +91,7 @@ JobPilot-AI/
       repositories/     # Data access layer
       services/         # Business logic
       integrations/     # Extensible job-source adapters
-      automation/       # Playwright form inspection
+      automation/       # Playwright form inspection and controlled filling
       utils/             # Shared helpers
     alembic/             # Database migrations
     requirements.txt
