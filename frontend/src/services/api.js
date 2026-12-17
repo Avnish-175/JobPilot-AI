@@ -208,4 +208,25 @@ export const api = {
   },
   getProofDownloadUrl: (proofId) =>
     `${API_BASE_URL}/applications/proofs/${proofId}/download`,
+
+  // Notifications & Preferences (Phase 8)
+  listNotifications: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    const q = qs.toString();
+    return request(`/notifications${q ? `?${q}` : ''}`);
+  },
+  getUnreadCount: () => request('/notifications/unread-count'),
+  generateNotifications: () => request('/notifications/generate', { method: 'POST' }),
+  markNotificationRead: (id) => request(`/notifications/${id}/read`, { method: 'PUT' }),
+  markAllNotificationsRead: () => request('/notifications/read-all', { method: 'PUT' }),
+  deleteNotification: (id) => request(`/notifications/${id}`, { method: 'DELETE' }),
+  getNotificationPreferences: () => request('/notifications/preferences'),
+  updateNotificationPreferences: (payload) =>
+    request('/notifications/preferences', { method: 'PUT', body: JSON.stringify(payload) }),
+
+  // Analytics (Phase 8)
+  getAnalyticsOverview: (range = 'all') => request(`/analytics/overview?range=${range}`),
 };

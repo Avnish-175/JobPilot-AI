@@ -10,11 +10,13 @@ import {
   Users,
 } from 'lucide-react';
 import { AppShell } from './layouts/AppShell';
+import { AnalyticsPage } from './pages/AnalyticsPage';
 import { ApplicationTrackerPage } from './pages/ApplicationTrackerPage';
 import { AutomationCenterPage } from './pages/AutomationCenterPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DiscoverPage } from './pages/DiscoverPage';
 import { MatchesPage } from './pages/MatchesPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { PreparationPage } from './pages/PreparationPage';
 import { ReferralsPage } from './pages/ReferralsPage';
 import { ResumesPage } from './pages/ResumesPage';
@@ -34,30 +36,8 @@ export function App() {
           <Route path="/applications" element={<PreparationPage />} />
           <Route path="/tracker" element={<ApplicationTrackerPage />} />
           <Route path="/automation" element={<AutomationCenterPage />} />
-          <Route
-            path="/analytics"
-            element={
-              <PlaceholderPage
-                title="Analytics"
-                subtitle="Application funnel, match score distribution, and response rates."
-                icon={BarChart3}
-                emptyTitle="No Analytics Data Yet"
-                emptyDescription="Charts and metrics will populate from real application and discovery data."
-              />
-            }
-          />
-          <Route
-            path="/notifications"
-            element={
-              <PlaceholderPage
-                title="Notifications"
-                subtitle="Daily digests, high-match alerts, and automation updates."
-                icon={Bell}
-                emptyTitle="You're All Caught Up"
-                emptyDescription="Daily notifications and match alerts will appear here."
-              />
-            }
-          />
+          <Route path="/analytics" element={<AnalyticsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
