@@ -78,7 +78,7 @@ class ApplicationService:
         profile = self.profile_service.get_or_create_profile()
         stmt = (
             select(Application)
-            .options(selectinload(Application.fields), selectinload(Application.runs), selectinload(Application.events), selectinload(Application.notes), selectinload(Application.proofs))
+            .options(selectinload(Application.fields), selectinload(Application.runs), selectinload(Application.events), selectinload(Application.notes), selectinload(Application.proofs), selectinload(Application.job))
             .where(Application.candidate_id == profile.id)
             .order_by(Application.created_at.desc())
         )
@@ -313,7 +313,7 @@ class ApplicationService:
         if not payload.approved:
             raise AppError("Explicit candidate approval is required.", status_code=400)
         app = self.get_application(application_id)
-        if app.status != "ready_for_review" or not app.fields:
+        if self._canonical_status(app.status) != "Ready for Review" or not app.fields:
             raise AppError("Inspect the application form and review detected fields before recording a submission attempt.", status_code=409)
         missing_required = [
             f.field_label for f in app.fields if f.is_required and not (f.mapped_value or "").strip()
