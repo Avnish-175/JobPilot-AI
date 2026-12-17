@@ -86,6 +86,8 @@ class JobDiscoveryService:
                     )
                 )
             except Exception as exc:
+                # A failed write can leave the SQLAlchemy session in a failed transaction.
+                self.db.rollback()
                 results.append(
                     SourceRunResult(
                         source=key,
@@ -138,8 +140,14 @@ class JobDiscoveryService:
             return True
 
         existing.title = nj.title
+        existing.company_name = nj.company_name or existing.company_name
         existing.location = nj.location or existing.location
         existing.description = nj.description or existing.description
+        existing.original_url = nj.apply_url or existing.original_url
+        existing.application_url = nj.apply_url or existing.application_url
+        existing.normalized_apply_url = norm_url or existing.normalized_apply_url
+        existing.posted_at = nj.posted_at or existing.posted_at
+        existing.raw_metadata = {**(existing.raw_metadata or {}), **(nj.raw_payload or {})}
         if skills:
             existing.required_skills = skills
         existing.employment_type = employment_type or existing.employment_type
