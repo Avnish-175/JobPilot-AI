@@ -57,11 +57,12 @@ def evaluate_eligibility(
                 "status": "not_met",
                 "detail": f"Job requires {req_years}+ years of experience; candidate is Fresher.",
             })
-        elif req_years <= 1:
+        elif req_years >= 1 and is_fresher and len(experiences) == 0:
+            has_hard_mismatch = True
             reasons.append({
                 "criterion": "Experience",
-                "status": "met",
-                "detail": f"Job asks for {req_years} year(s); suitable for entry-level/fresher.",
+                "status": "not_met",
+                "detail": f"Job explicitly requires {req_years}+ year(s) of experience; no experience is recorded for this fresher profile.",
             })
         else:
             has_uncertainty = True
