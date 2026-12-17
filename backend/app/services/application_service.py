@@ -88,7 +88,7 @@ class ApplicationService:
         profile = self.profile_service.get_or_create_profile()
         stmt = (
             select(Application)
-            .options(joinedload(Application.fields), joinedload(Application.runs))
+            .options(selectinload(Application.fields), selectinload(Application.runs), selectinload(Application.events), selectinload(Application.notes), selectinload(Application.proofs))
             .where(Application.id == application_id, Application.candidate_id == profile.id)
         )
         app = self.db.execute(stmt).unique().scalar_one_or_none()
