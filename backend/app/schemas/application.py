@@ -40,7 +40,7 @@ class AutomationRunSchema(BaseModel):
 
 
 class ApplicationSubmitApproval(BaseModel):
-    approved: bool = Field(default=True)
+    approved: bool = Field(default=False)
     confirmation_reference: Optional[str] = Field(default=None, max_length=255)
 
 
