@@ -19,6 +19,56 @@ This repository currently contains the Phase 0 foundation:
 - **AI (Planned / Configured):** Ollama (local), Sentence Transformers, Scikit-learn
 - **Automation & Parsing (Planned):** Playwright, APScheduler, PyMuPDF, python-docx
 
+## Local Setup (Windows PowerShell)
+
+JobPilot uses the currently selected Python installation directly. **Do not create or activate a virtual environment.**
+
+### 1. Configure the environment
+
+Copy `.env.example` to `.env` in the repository root. Update `DATABASE_URL` with your local PostgreSQL username and password, and create the `jobpilot_ai` database if it does not already exist.
+
+### 2. Install backend dependencies
+
+From the repository root:
+
+```powershell
+cd backend
+python -m pip install -r requirements.txt
+```
+
+This installs dependencies into the active Python installation; no virtual environment is created.
+
+### 3. Initialize the database
+
+From the `backend` directory, generate and apply the initial migration:
+
+```powershell
+alembic revision --autogenerate -m "initial candidate profile"
+alembic upgrade head
+```
+
+### 4. Start the backend
+
+From the `backend` directory:
+
+```powershell
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+API documentation: `http://127.0.0.1:8000/docs`
+
+### 5. Start the frontend
+
+Open a second PowerShell terminal. From the repository root:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5173` in your browser.
+
 ## Project Structure
 
 ```text
@@ -33,18 +83,31 @@ JobPilot-AI/
       services/         # Business logic
       integrations/     # Extensible job-source adapters
       automation/       # Future Playwright/APScheduler tasks
-      utils/            # Shared helpers
-    alembic/            # Database migrations
+      utils/             # Shared helpers
+    alembic/             # Database migrations
     requirements.txt
   frontend/
     src/
-      components/       # Reusable UI components
-      layouts/          # AppShell, Sidebar, Header
-      pages/            # Route pages
-      services/         # API client
-      utils/            # Formatting & helpers
-  storage/              # Local-only resumes, docs, proofs, logs
-  docs/                 # Architecture & design docs
+      components/        # Reusable UI components
+      layouts/           # App shell and navigation
+      pages/             # Route pages
+      services/          # API client
+      utils/             # Formatting and helpers
+  storage/               # Local-only resumes, docs, proofs, logs
+  docs/                  # Architecture and design docs
 ```
 
 See [docs/architecture.md](docs/architecture.md) for the database architecture and design decisions.
+
+## Local AI
+
+The default Ollama model is `qwen2.5:1.5b`. Change `OLLAMA_MODEL` in your local `.env` if you want to use another model already installed in Ollama.
+
+## Development Principles
+
+- Localhost-first and local file storage.
+- No paid AI APIs required.
+- No Docker, cloud services, or microservices required.
+- JavaScript/JSX frontend; no TypeScript.
+- Job-source integrations must respect platform terms and access restrictions.
+- CAPTCHA, MFA, and anti-automation controls must never be bypassed.
