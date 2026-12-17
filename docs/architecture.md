@@ -22,7 +22,7 @@
 ### Implemented in Phase 6
 - `applications`, `application_fields`, `automation_runs`, and `application_proofs` track preparation and inspection metadata.
 - Playwright inspects public HTTP(S) application pages and pauses on detected CAPTCHA, MFA, or login gates.
-- Candidate field suggestions are editable, but JobPilot does not currently fill or submit forms. Submission attempts recorded in the UI are candidate-reported and remain **Unconfirmed**; a user-entered reference is not independent proof.
+- Phase 6B adds controlled filling of reviewed candidate field values and private generated document attachments. JobPilot does not click final submission; candidate-reported attempts remain **Unconfirmed**.
 - URL validation rejects non-public destinations and rechecks browser requests. DNS rebinding remains a residual risk of browser-based URL inspection.
 
 ### Planned for Upcoming Phases
@@ -55,7 +55,7 @@
 
 ## 7. Controlled Application Form Preparation (Phase 6B)
 
-- Playwright inspects and fills supported public HTTP(S) form controls using only candidate field values reviewed in JobPilot. It never clicks the site final submit button.
+- Playwright inspects and fills supported public HTTP(S) form controls using only candidate field values reviewed in JobPilot. A visible browser remains open so the candidate can inspect and correct the actual form before manually continuing. JobPilot never clicks the site's final submit button.
 - Browser requests are checked for public destinations, including redirects and subresources; CAPTCHA, MFA, login gates, and unsafe navigation pause the run. DNS rebinding remains a residual risk because DNS validation and the browser connection resolution are separate.
 - Resume and cover-letter attachments are selected from generated-document records belonging to the active candidate and job. File paths are constrained to private `storage/generated_documents/` and PDF/DOCX files.
-- The Automation Center lists exported documents for the selected job, lets the candidate choose which documents to attach, and leaves the application at `ready_for_review`. Actual submission remains manual; candidate-reported attempts remain `unconfirmed`.
+- The Automation Center lists exported documents for the selected job, lets the candidate choose attachments, exposes live-session status, and provides an explicit close action. Sessions are process-local and close on backend shutdown; a backend restart ends any active session. Actual submission remains manual; candidate-reported attempts remain `unconfirmed`.
