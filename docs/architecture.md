@@ -16,9 +16,11 @@
 ### Implemented in Phase 4
 - `tailored_resumes`, `cover_letters`, and `generated_documents` for job-specific preparation and private exports.
 
+### Implemented in Phase 5
+- `referral_contacts` and `referral_outreaches` for public contact evidence, verification state, and manually tracked outreach.
+
 ### Planned for Upcoming Phases
 - **Applications:** `applications`, `application_events`
-- **Referrals:** `referral_contacts`, `referral_outreach`
 - **System & Automation:** `automation_runs`, `notifications`, `user_settings`, `audit_events`
 
 ## 3. Job-Source Adapter Architecture (Phase 2)
@@ -37,3 +39,10 @@
 
 - **Tailoring (`backend/app/services/preparation_service.py`):** Creates job-specific `TailoredResume` and `CoverLetter` versions from verified candidate data without modifying original uploaded resumes.
 - **Private Export (`backend/app/services/document_generator.py`):** Generates ATS-friendly PDF (PyMuPDF) and DOCX (python-docx) files in `storage/generated_documents/`, served through `/api/v1/preparation/documents/{id}/download` with candidate-ownership and storage-path validation.
+
+
+## 6. Referral Intelligence (Phase 5)
+
+- Public-page discovery accepts user-supplied company pages, rejects local/private destinations, does not follow redirects, and limits fetched HTML to 2 MB.
+- Discovered profile links remain unverified until explicitly verified. Email outreach requires a verified contact with a valid email address.
+- Outreach messages are editable drafts; sending remains a manual user action.
