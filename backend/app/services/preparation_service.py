@@ -171,8 +171,8 @@ class PreparationService:
         draft = (
             f"Dear Hiring Team at {job.company_name},\n\n"
             f"I am writing to express my interest in the {job.title} position at {job.company_name}. "
-            f"I am pursuing {profile.education} (graduating {profile.graduation_year}) and bring "
-            f"verified experience in {top_skills}.\n\n"
+            f"I am pursuing {profile.education} (graduating {profile.graduation_year}). "
+            + (f"My verified skills include {top_skills}.\n\n" if skills else "My academic background has prepared me to continue learning in this role.\n\n")
             + (
                 f"In my project work, including {top_project}, I applied these skills to build practical solutions. "
                 if top_project
