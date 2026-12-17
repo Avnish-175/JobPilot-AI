@@ -5,6 +5,7 @@ from app.api.router import api_router
 from app.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.automation.playwright_runner import close_all_browser_sessions
+from app.automation.scheduler import start_scheduler, stop_scheduler
 
 settings = get_settings()
 
@@ -30,12 +31,18 @@ app.include_router(api_router)
 def root() -> dict:
     return {
         "name": settings.app_name,
-        "phase": "Phase 7 - Complete Application Tracking & Management",
+        "phase": "Phase 8 - Notifications & Analytics",
         "docs": "/docs",
         "health": "/api/v1/health",
     }
 
 
+@app.on_event("startup")
+async def startup_scheduler() -> None:
+    start_scheduler()
+
+
 @app.on_event("shutdown")
-async def shutdown_browser_sessions() -> None:
+async def shutdown_services() -> None:
+    stop_scheduler()
     await close_all_browser_sessions()
