@@ -141,6 +141,7 @@ export const api = {
     request(`/preparation/cover-letters/${id}/export?file_format=${fileFormat}`, {
       method: 'POST',
     }),
+  listGeneratedDocuments: (jobId) => request('/preparation/documents' + (jobId ? '?job_id=' + jobId : '')),
   getDocumentDownloadUrl: (documentId) =>
     `${API_BASE_URL}/preparation/documents/${documentId}/download`,
 
