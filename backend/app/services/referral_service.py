@@ -72,6 +72,8 @@ class ReferralService:
         source_url = self._validate_http_url(payload.source_url)
         if payload.public_email and payload.verification_status == "unverified":
             raise AppError("A public email requires an explicit verified contact status.", status_code=400)
+        if payload.public_email and not EMAIL_RE.fullmatch(payload.public_email.strip()):
+            raise AppError("A valid email address is required.", status_code=400)
 
         existing = self.db.scalar(
             select(ReferralContact).where(
