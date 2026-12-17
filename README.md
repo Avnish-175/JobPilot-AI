@@ -15,7 +15,7 @@ The repository currently includes:
 - Job-specific resume tailoring and editable cover letters generated from candidate profile facts
 - Private ATS-friendly PDF/DOCX export for tailored resumes and cover letters
 - Referral contact management from user-provided public company pages, verification states, and editable outreach tracking
-- Playwright-based public application form inspection, controlled filling of mapped candidate fields in a visible browser, attachment of selected private generated resume/cover-letter files, candidate review/correction in the live page, and explicit browser-session closure; automation never clicks the final submit button
+- Playwright-based public application form inspection, controlled filling of mapped candidate fields in a visible browser, attachment of selected private generated resume/cover-letter files, candidate review/correction in the live page, saving reviewed form values back to the application, and explicit browser-session closure; automation never clicks the final submit button
 - Job search, filtering, pagination, bookmarking, source-status reporting, and discovery refresh APIs
 - Honest manual-link/limited status for sources without permitted automated adapters
 - React (JSX) + Vite + Tailwind CSS frontend with dashboard, resume management, and profile settings
