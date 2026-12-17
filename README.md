@@ -2,7 +2,7 @@
 
 Local-first, AI-powered job discovery and application management platform for personal use.
 
-## Implemented: Phases 0–7
+## Implemented: Phases 0–8
 
 The repository currently includes:
 - Modular FastAPI backend with PostgreSQL, SQLAlchemy, and a linked Alembic migration history
@@ -17,9 +17,13 @@ The repository currently includes:
 - Referral contact management from user-provided public company pages, verification states, and editable outreach tracking
 - Application lifecycle tracking with validated status transitions, activity events, notes, follow-ups, private evidence upload/download, and tracker statistics
 - Playwright-based public application form inspection, controlled filling of mapped candidate fields in a visible browser, attachment of selected private generated resume/cover-letter files, candidate review/correction in the live page, saving reviewed form values back to the application, and explicit browser-session closure; automation never clicks the final submit button
+- Deduplicated local notifications for high-match jobs, application status events, follow-ups, and interviews
+- Per-candidate notification preferences and unread/read management
+- APScheduler-based in-process notification checks, started and stopped with the FastAPI lifecycle (single-worker local deployment)
+- SQL-aggregated analytics for jobs, match scores, eligibility, application statuses, and follow-ups
 - Job search, filtering, pagination, bookmarking, source-status reporting, and discovery refresh APIs
 - Honest manual-link/limited status for sources without permitted automated adapters
-- React (JSX) + Vite + Tailwind CSS frontend with dashboard, resume management, and profile settings
+- React (JSX) + Vite + Tailwind CSS frontend with dashboard, resume management, notifications, analytics, and profile settings
 - Local-first storage layout (`storage/`) excluded from Git
 
 ## Tech Stack
@@ -28,7 +32,7 @@ The repository currently includes:
 - **Backend:** Python, FastAPI, SQLAlchemy, Pydantic, Alembic
 - **Database:** PostgreSQL
 - **AI (Planned / Configured):** Ollama (local), Sentence Transformers, Scikit-learn
-- **Automation & Parsing:** Playwright (visible controlled form filling, document attachment, and candidate review; no final submission), PyMuPDF, python-docx; APScheduler planned
+- **Automation & Scheduling:** Playwright, APScheduler, PyMuPDF, python-docx
 
 ## Local Setup (Windows PowerShell)
 
@@ -88,11 +92,11 @@ JobPilot-AI/
       api/routes/       # FastAPI route handlers
       core/             # Database, exceptions, logging
       models/           # SQLAlchemy ORM models
-      schemas/          # Pydantic request/response schemas
+      schemas/          # Pydantic request/response models
       repositories/     # Data access layer
       services/         # Business logic
       integrations/     # Extensible job-source adapters
-      automation/       # Playwright form inspection and controlled filling
+      automation/       # Playwright and APScheduler
       utils/             # Shared helpers
     alembic/             # Database migrations
     requirements.txt
@@ -121,3 +125,11 @@ The default Ollama model is `qwen2.5:1.5b`. Change `OLLAMA_MODEL` in your local 
 - JavaScript/JSX frontend; no TypeScript.
 - Job-source integrations must respect platform terms and access restrictions.
 - CAPTCHA, MFA, and anti-automation controls must never be bypassed.
+
+## Phase 8 Scheduling Notes
+
+- The notification scheduler runs inside the FastAPI process and is intended for a single local Uvicorn worker. Multiple worker processes would each start their own in-process scheduler.
+- Notification checks run at startup and then every six hours while the backend is running. They do not run while the backend is stopped.
+- Job discovery remains manually triggered; the stored discovery-frequency preference is not yet connected to an automatic discovery schedule.
+- No email, SMS, or external messages are sent. Notifications are stored locally in PostgreSQL.
+- Runtime verification and migration execution have not yet been performed.
