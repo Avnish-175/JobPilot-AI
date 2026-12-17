@@ -111,9 +111,19 @@ def evaluate_match(
 
     # 3. Education relevance (0-1)
     edu_text = " ".join(
-        f"{e.degree} {e.branch or ''}" for e in educations
+        f"{e.degree} {e.branch or ''}" for e in educations if getattr(e, "is_verified", False)
     ) or (candidate_profile.education or "")
-    edu_ratio = 1.0 if edu_text.strip() else 0.0
+    # Education is neutral when the listing has no explicit education requirement.
+    education_requirement = (job.eligibility_info or "") + " " + (job.description or "")
+    degree_terms = ("bachelor", "b.tech", "btech", "b.e.", "be ", "master", "m.tech", "mtech", "mba", "computer science", "engineering")
+    stated_education = any(term in education_requirement.lower() for term in degree_terms)
+    if not stated_education:
+        edu_ratio = 0.5
+    elif edu_text.strip():
+        candidate_edu = edu_text.lower()
+        edu_ratio = 1.0 if any(term in candidate_edu for term in degree_terms if term in education_requirement.lower()) else 0.0
+    else:
+        edu_ratio = 0.0
 
     # 4. Experience relevance (0-1)
     relevant_exp: List[str] = []
