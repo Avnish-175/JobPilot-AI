@@ -10,6 +10,7 @@ import { api } from '../services/api';
 export function DashboardPage() {
   const [health, setHealth] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -17,13 +18,15 @@ export function DashboardPage() {
     let active = true;
     async function load() {
       try {
-        const [healthRes, profileRes] = await Promise.all([
+        const [healthRes, profileRes, summaryRes] = await Promise.all([
           api.getHealth(),
           api.getProfile(),
+          api.getProfileSummary(),
         ]);
         if (active) {
           setHealth(healthRes);
           setProfile(profileRes);
+          setSummary(summaryRes);
         }
       } catch (err) {
         if (active) {
@@ -67,6 +70,46 @@ export function DashboardPage() {
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           Could not connect to the local API ({error}). Start the FastAPI server and
           PostgreSQL to load live profile data.
+        </div>
+      )}
+
+      {summary && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Card>
+            <p className="text-xs font-medium text-slate-500">Uploaded Resumes</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
+              {summary.uploaded_resumes_count}
+            </p>
+            <p className="mt-1 truncate text-xs text-slate-500">
+              {summary.primary_resume_filename
+                ? `Primary: ${summary.primary_resume_filename}`
+                : 'No primary resume'}
+            </p>
+          </Card>
+          <Card>
+            <p className="text-xs font-medium text-slate-500">Profile Completion</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
+              {summary.profile_completion_percentage}%
+            </p>
+          </Card>
+          <Card>
+            <p className="text-xs font-medium text-slate-500">Verified Skills</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
+              {summary.verified_skills_count}
+            </p>
+          </Card>
+          <Card>
+            <p className="text-xs font-medium text-slate-500">Projects</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
+              {summary.projects_count}
+            </p>
+          </Card>
+          <Card>
+            <p className="text-xs font-medium text-slate-500">Experience</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
+              {summary.experience_count}
+            </p>
+          </Card>
         </div>
       )}
 

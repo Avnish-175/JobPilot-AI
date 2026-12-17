@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from './layouts/AppShell';
 import { DashboardPage } from './pages/DashboardPage';
+import { ResumesPage } from './pages/ResumesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 
@@ -44,18 +45,7 @@ export function App() {
               />
             }
           />
-          <Route
-            path="/resumes"
-            element={
-              <PlaceholderPage
-                title="My Resumes"
-                subtitle="Manage base resumes and tailored documents stored locally."
-                icon={FileText}
-                emptyTitle="No Resumes Uploaded"
-                emptyDescription="Resume parsing (PyMuPDF / python-docx) and tailored document generation will be enabled in upcoming phases."
-              />
-            }
-          />
+          <Route path="/resumes" element={<ResumesPage />} />
           <Route
             path="/referrals"
             element={

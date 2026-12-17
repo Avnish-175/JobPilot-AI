@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     # Keep the default aligned with the lightweight model used on the local machine.
     ollama_model: str = "qwen2.5:1.5b"
 
+    max_resume_size_mb: int = 10
+    allowed_resume_extensions: tuple[str, ...] = (".pdf", ".docx")
+
     @property
     def cors_origin_list(self) -> List[str]:
         return [

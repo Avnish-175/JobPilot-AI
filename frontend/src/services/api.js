@@ -2,12 +2,14 @@ const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1';
 
 async function request(path, options = {}) {
+  const isFormData = options.body instanceof FormData;
+  const headers = isFormData
+    ? { ...(options.headers || {}) }
+    : { 'Content-Type': 'application/json', ...(options.headers || {}) };
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
     ...options,
+    headers,
   });
 
   if (!response.ok) {
@@ -15,7 +17,7 @@ async function request(path, options = {}) {
     try {
       const data = await response.json();
       if (data?.detail) {
-        message = data.detail;
+        message = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
       }
     } catch {
       // Ignore JSON parse errors on non-JSON responses
@@ -23,16 +25,52 @@ async function request(path, options = {}) {
     throw new Error(message);
   }
 
+  if (response.status === 204) {
+    return null;
+  }
+
   return response.json();
 }
 
 export const api = {
   getHealth: () => request('/health'),
+  getSources: () => request('/sources'),
+
+  // Candidate Profile
   getProfile: () => request('/profile'),
   updateProfile: (payload) =>
-    request('/profile', {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
-  getSources: () => request('/sources'),
+    request('/profile', { method: 'PUT', body: JSON.stringify(payload) }),
+  getProfileSummary: () => request('/profile/summary'),
+
+  getEducation: () => request('/profile/education'),
+  updateEducation: (items) =>
+    request('/profile/education', { method: 'PUT', body: JSON.stringify(items) }),
+
+  getSkills: () => request('/profile/skills'),
+  updateSkills: (items) =>
+    request('/profile/skills', { method: 'PUT', body: JSON.stringify(items) }),
+
+  getProjects: () => request('/profile/projects'),
+  updateProjects: (items) =>
+    request('/profile/projects', { method: 'PUT', body: JSON.stringify(items) }),
+
+  getExperience: () => request('/profile/experience'),
+  updateExperience: (items) =>
+    request('/profile/experience', { method: 'PUT', body: JSON.stringify(items) }),
+
+  getCertifications: () => request('/profile/certifications'),
+  updateCertifications: (items) =>
+    request('/profile/certifications', { method: 'PUT', body: JSON.stringify(items) }),
+
+  // Resumes
+  listResumes: () => request('/resumes'),
+  uploadResume: (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return request('/resumes/upload', { method: 'POST', body: formData });
+  },
+  deleteResume: (id) => request(`/resumes/${id}`, { method: 'DELETE' }),
+  parseResume: (id) => request(`/resumes/${id}/parse`, { method: 'POST' }),
+  getParsedData: (id) => request(`/resumes/${id}/parsed-data`),
+  setPrimaryResume: (id) => request(`/resumes/${id}/set-primary`, { method: 'PUT' }),
 };

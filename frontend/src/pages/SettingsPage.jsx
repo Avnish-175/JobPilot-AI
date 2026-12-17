@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { LoadingState } from '../components/ui/LoadingState';
+import { CandidateDetailsTabs } from '../components/profile/CandidateDetailsTabs';
 import { api } from '../services/api';
 
 export function SettingsPage() {
@@ -300,6 +301,8 @@ export function SettingsPage() {
           </div>
         </form>
       </Card>
+
+      <CandidateDetailsTabs />
     </div>
   );
 }
