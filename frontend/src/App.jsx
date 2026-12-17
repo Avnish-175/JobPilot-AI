@@ -29,7 +29,7 @@ export function App() {
                 subtitle="Search company career pages, ATS boards, and public hiring feeds."
                 icon={Compass}
                 emptyTitle="Job Discovery Not Yet Active"
-                emptyDescription="Source adapters for Greenhouse, Lever, Ashby, SmartRecruiters, job portals, and RSS feeds will be connected in Phase 1."
+                emptyDescription="Source adapters for Greenhouse, Lever, Ashby, SmartRecruiters, permitted public job listings, and RSS feeds will be connected in Phase 2."
               />
             }
           />
