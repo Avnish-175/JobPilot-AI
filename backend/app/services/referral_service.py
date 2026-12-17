@@ -1,4 +1,6 @@
+import ipaddress
 import re
+import socket
 from typing import List, Optional, Tuple
 from urllib.parse import urlparse
 
@@ -31,10 +33,26 @@ class ReferralService:
 
     @staticmethod
     def _validate_http_url(url: str) -> str:
-        parsed = urlparse(url.strip())
-        if parsed.scheme not in ("http", "https") or not parsed.netloc:
-            raise AppError("A valid http/https URL is required.", status_code=400)
-        return url.strip()
+        value = url.strip()
+        parsed = urlparse(value)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
+            raise AppError("A valid public http/https URL is required.", status_code=400)
+        if parsed.port not in (None, 80, 443):
+            raise AppError("Only standard HTTP/HTTPS ports are allowed.", status_code=400)
+        host = parsed.hostname.rstrip(".").lower()
+        if host == "localhost" or host.endswith(".localhost") or host == "metadata.google.internal":
+            raise AppError("Local and metadata URLs are not allowed.", status_code=400)
+        try:
+            addresses = {item[4][0] for item in socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)}
+        except OSError as exc:
+            raise AppError("The public page hostname could not be resolved.", status_code=400) from exc
+        if not addresses or any(not ipaddress.ip_address(address).is_global for address in addresses):
+            raise AppError("Only publicly routable hostnames are allowed.", status_code=400)
+        return value
+
+    def _validate_job(self, job_id: Optional[int]) -> None:
+        if job_id is not None and self.db.get(Job, job_id) is None:
+            raise NotFoundError(f"Job {job_id} not found.")
 
     @staticmethod
     def _compute_relevance(title: Optional[str], department: Optional[str]) -> Tuple[float, str]:
@@ -49,8 +67,11 @@ class ReferralService:
 
     def create_contact(self, payload: ReferralContactCreate) -> ReferralContact:
         profile = self.profile_service.get_or_create_profile()
+        self._validate_job(payload.job_id)
         profile_url = self._validate_http_url(payload.profile_url)
         source_url = self._validate_http_url(payload.source_url)
+        if payload.public_email and payload.verification_status == "unverified":
+            raise AppError("A public email requires an explicit verified contact status.", status_code=400)
 
         existing = self.db.scalar(
             select(ReferralContact).where(
@@ -93,11 +114,24 @@ class ReferralService:
             )
 
         try:
-            async with httpx.AsyncClient(follow_redirects=True) as client:
-                resp = await client.get(url, timeout=10.0)
-                if resp.status_code >= 400:
-                    raise AppError(f"Could not fetch public page (HTTP {resp.status_code}).", status_code=422)
-                html_text = resp.text
+            self._validate_job(payload.job_id)
+            timeout = httpx.Timeout(10.0, connect=5.0)
+            async with httpx.AsyncClient(follow_redirects=False, timeout=timeout) as client:
+                async with client.stream("GET", url, headers={"User-Agent": "JobPilotAI/1.0"}) as resp:
+                    if 300 <= resp.status_code < 400:
+                        raise AppError("Redirects are not followed for security. Enter the final public page URL.", status_code=422)
+                    if resp.status_code >= 400:
+                        raise AppError(f"Could not fetch public page (HTTP {resp.status_code}).", status_code=422)
+                    if "text/html" not in resp.headers.get("content-type", "").lower():
+                        raise AppError("The supplied URL did not return an HTML page.", status_code=422)
+                    chunks = []
+                    total = 0
+                    async for chunk in resp.aiter_bytes():
+                        total += len(chunk)
+                        if total > 2 * 1024 * 1024:
+                            raise AppError("Public page exceeds the 2 MB discovery limit.", status_code=413)
+                        chunks.append(chunk)
+                    html_text = b"".join(chunks).decode(resp.encoding or "utf-8", errors="replace")
         except httpx.HTTPError as exc:
             raise AppError(f"Failed to fetch public page: {exc}", status_code=422) from exc
 
@@ -155,7 +189,14 @@ class ReferralService:
 
     def update_contact(self, contact_id: int, payload: ReferralContactUpdate) -> ReferralContact:
         contact = self.get_contact(contact_id)
-        for field, value in payload.model_dump(exclude_unset=True).items():
+        changes = payload.model_dump(exclude_unset=True)
+        resulting_status = changes.get("verification_status", contact.verification_status)
+        resulting_email = changes.get("public_email", contact.public_email)
+        if resulting_email and resulting_status == "unverified":
+            raise AppError("A public email requires an explicit verified contact status.", status_code=400)
+        if resulting_email and not EMAIL_RE.fullmatch(resulting_email.strip()):
+            raise AppError("A valid email address is required.", status_code=400)
+        for field, value in changes.items():
             setattr(contact, field, value)
         score, explanation = self._compute_relevance(contact.title, contact.department)
         contact.relevance_score = score
@@ -173,12 +214,13 @@ class ReferralService:
     def generate_outreach(self, payload: OutreachDraftRequest) -> ReferralOutreach:
         profile = self.profile_service.get_or_create_profile()
         contact = self.get_contact(payload.contact_id)
-        if payload.channel == "email" and not contact.public_email:
-            raise AppError(
-                "Cannot draft an email without a verified public email address.",
-                status_code=400,
-            )
+        if payload.channel == "email" and (
+            not contact.public_email
+            or contact.verification_status not in {"public_verified", "user_verified"}
+        ):
+            raise AppError("Cannot draft an email without a verified public email address.", status_code=400)
 
+        self._validate_job(payload.job_id)
         job = self.db.get(Job, payload.job_id) if payload.job_id else None
         skills = [s.name for s in self.profile_service.list_skills() if s.is_verified][:4]
         cand_name = profile.full_name or "Candidate"
@@ -226,7 +268,10 @@ class ReferralService:
         outreach = self.db.get(ReferralOutreach, outreach_id)
         if outreach is None or outreach.candidate_id != profile.id:
             raise NotFoundError(f"Outreach {outreach_id} not found.")
-        for field, value in payload.model_dump(exclude_unset=True).items():
+        changes = payload.model_dump(exclude_unset=True)
+        if changes.get("job_id") is not None:
+            self._validate_job(changes["job_id"])
+        for field, value in changes.items():
             if value is not None:
                 setattr(outreach, field, value)
         self.db.add(outreach)
