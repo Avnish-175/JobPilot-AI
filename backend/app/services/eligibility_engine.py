@@ -71,14 +71,35 @@ def evaluate_eligibility(
                 "detail": f"Job mentions {req_years}+ years; verify against your {len(experiences)} experience record(s).",
             })
 
-    # 3. Education check
-    if educations or candidate_profile.education:
-        reasons.append({
-            "criterion": "Education",
-            "status": "met",
-            "detail": f"Candidate education: {candidate_profile.education}.",
-        })
-    else:
+    # 3. Education: do not claim a requirement is met unless the listing states one.
+    education_text = f"{job.eligibility_info or ''} {job.description or ''}".lower()
+    degree_terms = ("bachelor", "b.tech", "btech", "b.e.", "master", "m.tech", "mtech", "mba", "computer science", "engineering")
+    stated_degree_terms = [term for term in degree_terms if term in education_text]
+    candidate_education_text = " ".join(
+        f"{e.degree} {e.branch or ''}" for e in educations if getattr(e, "is_verified", False)
+    ).lower() or (candidate_profile.education or "").lower()
+    if stated_degree_terms:
+        if candidate_education_text and any(term in candidate_education_text for term in stated_degree_terms):
+            reasons.append({
+                "criterion": "Education",
+                "status": "met",
+                "detail": f"Candidate education appears consistent with the stated requirement ({', '.join(stated_degree_terms)}).",
+            })
+        elif candidate_education_text:
+            has_hard_mismatch = True
+            reasons.append({
+                "criterion": "Education",
+                "status": "not_met",
+                "detail": "The stated education requirement could not be matched to the recorded candidate qualification; review manually.",
+            })
+        else:
+            has_uncertainty = True
+            reasons.append({
+                "criterion": "Education",
+                "status": "unknown",
+                "detail": "The listing states an education requirement, but candidate education details are incomplete.",
+            })
+    elif not candidate_education_text:
         has_uncertainty = True
         reasons.append({
             "criterion": "Education",
