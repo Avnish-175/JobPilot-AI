@@ -20,7 +20,7 @@ from app.services.resume_text_extractor import extract_text_from_file
 
 def _is_valid_docx(content: bytes) -> bool:
     """Validate a DOCX container without extracting untrusted archive members."""
-    if not content.startswith(b"PK\\x03\\x04"):
+    if not content.startswith(b"PK\x03\x04"):
         return False
 
     try:
