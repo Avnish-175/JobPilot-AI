@@ -194,6 +194,40 @@ async def close_browser_session(application_id: int) -> dict:
     return {"active": False, "message": "Browser session closed."}
 
 
+
+
+async def read_browser_form_values(application_id: int) -> dict:
+    session = _BROWSER_SESSIONS.get(application_id)
+    if not session or session["page"].is_closed():
+        return {}
+    page = session["page"]
+    if not _is_public_http_url(page.url):
+        await close_browser_session(application_id)
+        return {}
+    return await page.evaluate(
+        """() => {
+            const values = {};
+            for (const el of Array.from(document.querySelectorAll('input, textarea, select'))) {
+                const type = (el.getAttribute('type') || '').toLowerCase();
+                if (['password', 'hidden', 'submit', 'button', 'file', 'image'].includes(type)) continue;
+                if (el.disabled) continue;
+                const key = el.getAttribute('name') || el.getAttribute('id');
+                if (!key) continue;
+                if (type === 'checkbox') {
+                    values[key] = el.checked ? (el.value || 'true') : '';
+                } else if (type === 'radio') {
+                    if (el.checked) values[key] = el.value || 'true';
+                } else if (el.tagName.toLowerCase() === 'select') {
+                    values[key] = Array.from(el.selectedOptions).map(option => option.text).join(', ');
+                } else {
+                    values[key] = el.value || '';
+                }
+            }
+            return values;
+        }"""
+    )
+
+
 async def close_all_browser_sessions() -> None:
     for application_id in list(_BROWSER_SESSIONS):
         await close_browser_session(application_id)
