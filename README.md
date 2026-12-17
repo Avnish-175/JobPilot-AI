@@ -2,13 +2,16 @@
 
 Local-first, AI-powered job discovery and application management platform for personal use.
 
-## Phase 0: Foundation & Architecture
+## Implemented: Phase 0 & Phase 1
 
-This repository currently contains the Phase 0 foundation:
-- Modular FastAPI backend with PostgreSQL + SQLAlchemy + Alembic configuration
-- Initial `CandidateProfile` model, schema, repository, service, and API routes
+The repository currently includes:
+- Modular FastAPI backend with PostgreSQL, SQLAlchemy, and a linked Alembic migration history
+- Candidate profile and job-search preference APIs
+- Resume upload, private local storage, PDF/DOCX text extraction, and structured parsing
+- Candidate education, skills, projects, experience, and certification management
+- Resume review and candidate-confirmed profile import
 - Extensible job-source adapter interface (`app/integrations/base.py` & `registry.py`)
-- React (JSX) + Vite + Tailwind CSS + React Router frontend application shell
+- React (JSX) + Vite + Tailwind CSS frontend with dashboard, resume management, and profile settings
 - Local-first storage layout (`storage/`) excluded from Git
 
 ## Tech Stack
@@ -40,10 +43,9 @@ This installs dependencies into the active Python installation; no virtual envir
 
 ### 3. Initialize the database
 
-From the `backend` directory, generate and apply the initial migration:
+From the `backend` directory, apply the committed Phase 0 and Phase 1 migrations:
 
 ```powershell
-alembic revision --autogenerate -m "initial candidate profile"
 alembic upgrade head
 ```
 
