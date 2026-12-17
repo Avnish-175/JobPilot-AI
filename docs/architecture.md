@@ -19,9 +19,14 @@
 ### Implemented in Phase 5
 - `referral_contacts` and `referral_outreaches` for public contact evidence, verification state, and manually tracked outreach.
 
+### Implemented in Phase 6
+- `applications`, `application_fields`, `automation_runs`, and `application_proofs` track preparation and inspection metadata.
+- Playwright inspects public HTTP(S) application pages and pauses on detected CAPTCHA, MFA, or login gates.
+- Candidate field suggestions are editable, but JobPilot does not currently fill or submit forms. Submission attempts recorded in the UI are candidate-reported and remain **Unconfirmed**; a user-entered reference is not independent proof.
+- URL validation rejects non-public destinations and rechecks browser requests. DNS rebinding remains a residual risk of browser-based URL inspection.
+
 ### Planned for Upcoming Phases
-- **Applications:** `applications`, `application_events`
-- **System & Automation:** `automation_runs`, `notifications`, `user_settings`, `audit_events`
+- **System:** notifications, user_settings, audit_events
 
 ## 3. Job-Source Adapter Architecture (Phase 2)
 
@@ -46,3 +51,12 @@
 - Public-page discovery accepts user-supplied company pages, rejects local/private destinations, does not follow redirects, and limits fetched HTML to 2 MB.
 - Discovered profile links remain unverified until explicitly verified. Email outreach requires a verified contact with a valid email address.
 - Outreach messages are editable drafts; sending remains a manual user action.
+
+
+## 7. Application Form Inspection (Phase 6)
+
+- Applications are unique per candidate/job. Selected tailored resumes and cover letters must belong to the active candidate and selected job.
+- Playwright is limited to public HTTP(S) destinations, rejects private/non-global addresses and unusual ports, and rechecks navigations and subresource requests.
+- Inspection only detects standard form controls and suggests values from candidate profile fields. It does not attach documents, populate the browser form, or click a website's submit button.
+- CAPTCHA, MFA, login gates, and unsafe navigation pause inspection. Candidates must complete the actual application manually on the original site.
+- The API's manual submission record remains `unconfirmed`; no user-supplied reference is treated as independently verified proof.
