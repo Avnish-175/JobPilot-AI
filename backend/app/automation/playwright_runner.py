@@ -57,6 +57,32 @@ def _is_public_http_url(url: str) -> bool:
         return False
 
 
+def _is_public_http_url(url: str) -> bool:
+    """Reject non-web schemes, credentials, unusual ports, and non-public destinations."""
+    try:
+        parsed = urlsplit(url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            return False
+        if parsed.username or parsed.password or parsed.port not in (None, 80, 443):
+            return False
+        host = parsed.hostname.rstrip(".").lower()
+        if host == "localhost" or host.endswith(".localhost"):
+            return False
+        try:
+            addresses = {ipaddress.ip_address(host)}
+        except ValueError:
+            addresses = {
+                ipaddress.ip_address(item[4][0])
+                for item in socket.getaddrinfo(
+                    host, parsed.port or (443 if parsed.scheme == "https" else 80),
+                    type=socket.SOCK_STREAM,
+                )
+            }
+        return bool(addresses) and all(address.is_global for address in addresses)
+    except (ValueError, OSError):
+        return False
+
+
 async def inspect_application_form(url: str) -> InspectionResult:
     """Open an application URL with Playwright, check for safety gates, and detect form fields.
 
@@ -68,6 +94,9 @@ async def inspect_application_form(url: str) -> InspectionResult:
             pause_reason="Application URL is not a permitted public HTTP(S) destination.",
             fields=[],
         )
+
+    if not _is_public_http_url(url):
+        return InspectionResult(True, "Application URL is not a permitted public HTTP(S) destination.", [])
 
     try:
         from playwright.async_api import async_playwright
