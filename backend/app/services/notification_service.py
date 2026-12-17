@@ -1,11 +1,13 @@
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError
-from app.models.application import Application
+from app.models.application import Application, ApplicationEvent
 from app.models.job_match import JobMatch
 from app.models.notification import Notification, NotificationPreference
 from app.schemas.notification import NotificationPreferenceUpdate
@@ -31,8 +33,19 @@ class NotificationService:
         if pref is None:
             pref = NotificationPreference(candidate_id=profile.id)
             self.db.add(pref)
-            self.db.commit()
-            self.db.refresh(pref)
+            try:
+                self.db.commit()
+            except IntegrityError:
+                self.db.rollback()
+                pref = self.db.scalar(
+                    select(NotificationPreference).where(
+                        NotificationPreference.candidate_id == profile.id
+                    )
+                )
+                if pref is None:
+                    raise
+            else:
+                self.db.refresh(pref)
         return pref
 
     def update_preferences(
@@ -135,11 +148,17 @@ class NotificationService:
                 action_url=action_url,
             )
         )
-        self.db.commit()
+        try:
+            self.db.commit()
+        except IntegrityError:
+            # The unique constraint is the final guard if two scheduler/manual
+            # runs attempt to create the same notification concurrently.
+            self.db.rollback()
+            return False
         return True
 
     def generate_alerts_and_reminders(self) -> int:
-        """Generate deduplicated job alerts and application/interview reminders."""
+        """Generate deduplicated job alerts and application/status reminders."""
         pref = self.get_or_create_preferences()
         created = 0
 
@@ -152,47 +171,87 @@ class NotificationService:
                     )
                 ).all()
             )
-            for m in matches:
+            for match in matches:
                 if self._create_if_new(
                     candidate_id=pref.candidate_id,
-                    title=f"High Match ({m.overall_score}%): {m.job.title if m.job else f'Job #{m.job_id}'}",
-                    message=m.matching_explanation or "Matched your verified profile.",
+                    title=f"High Match ({match.overall_score}%): {match.job.title if match.job else f'Job #{match.job_id}'}",
+                    message=match.matching_explanation or "Matched your verified profile.",
                     category="High-match job alerts",
-                    dedupe_key=f"high_match:{m.job_id}",
-                    related_job_id=m.job_id,
+                    dedupe_key=f"high_match:{match.job_id}",
+                    related_job_id=match.job_id,
                     action_url="/matches",
+                ):
+                    created += 1
+
+        if pref.status_changes_enabled:
+            events = self.db.execute(
+                select(ApplicationEvent, Application)
+                .join(Application, Application.id == ApplicationEvent.application_id)
+                .where(Application.candidate_id == pref.candidate_id)
+                .order_by(ApplicationEvent.created_at.asc())
+            ).all()
+            for event, app in events:
+                old_status = event.previous_status or "New"
+                if self._create_if_new(
+                    candidate_id=pref.candidate_id,
+                    title=f"Application status: {event.new_status}",
+                    message=f"Application #{app.id} changed from {old_status} to {event.new_status}.",
+                    category="Application status changes",
+                    dedupe_key=f"application_status_event:{event.id}",
+                    related_job_id=app.job_id,
+                    related_application_id=app.id,
+                    action_url="/tracker",
                 ):
                     created += 1
 
         if pref.application_reminders_enabled or pref.interview_reminders_enabled:
             now = datetime.now(timezone.utc)
             horizon = now + timedelta(hours=pref.reminder_lead_hours)
+            try:
+                display_timezone = ZoneInfo(pref.timezone)
+            except ZoneInfoNotFoundError:
+                display_timezone = timezone.utc
+
             apps = list(
                 self.db.scalars(
                     select(Application).where(Application.candidate_id == pref.candidate_id)
                 ).all()
             )
             for app in apps:
-                if app.status.lower() in INACTIVE_APP_STATUSES:
+                if (app.status or "").lower() in INACTIVE_APP_STATUSES:
                     continue
-                if pref.application_reminders_enabled and app.next_follow_up_at and app.next_follow_up_at <= horizon:
+
+                if (
+                    pref.application_reminders_enabled
+                    and app.next_follow_up_at
+                    and app.next_follow_up_at <= horizon
+                ):
+                    due_label = app.next_follow_up_at.astimezone(display_timezone).strftime("%Y-%m-%d %H:%M %Z")
                     if self._create_if_new(
                         candidate_id=pref.candidate_id,
                         title=f"Follow-up Due: Application #{app.id}",
-                        message=f"Scheduled follow-up for Job #{app.job_id}.",
+                        message=f"Scheduled follow-up: {due_label}.",
                         category="Application follow-up reminders",
-                        dedupe_key=f"followup:{app.id}:{app.next_follow_up_at.date().isoformat()}",
+                        dedupe_key=f"followup:{app.id}:{app.next_follow_up_at.isoformat()}",
+                        related_job_id=app.job_id,
                         related_application_id=app.id,
                         action_url="/tracker",
                     ):
                         created += 1
-                if pref.interview_reminders_enabled and app.interview_date and app.interview_date <= horizon:
+
+                if (
+                    pref.interview_reminders_enabled
+                    and app.interview_date
+                    and app.interview_date <= horizon
+                ):
+                    interview_label = app.interview_date.astimezone(display_timezone).strftime("%Y-%m-%d %H:%M %Z")
                     if self._create_if_new(
                         candidate_id=pref.candidate_id,
                         title=f"Upcoming Interview: Application #{app.id}",
-                        message=f"Interview scheduled on {app.interview_date.strftime('%Y-%m-%d %H:%M UTC')}.",
+                        message=f"Interview scheduled for {interview_label}.",
                         category="Upcoming interviews",
-                        dedupe_key=f"interview:{app.id}:{app.interview_date.date().isoformat()}",
+                        dedupe_key=f"interview:{app.id}:{app.interview_date.isoformat()}",
+                        related_job_id=app.job_id,
                         related_application_id=app.id,
                         action_url="/tracker",
                     ):
