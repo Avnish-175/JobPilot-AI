@@ -2,7 +2,7 @@
 
 Local-first, AI-powered job discovery and application management platform for personal use.
 
-## Implemented: Phases 0–4
+## Implemented: Phases 0–5
 
 The repository currently includes:
 - Modular FastAPI backend with PostgreSQL, SQLAlchemy, and a linked Alembic migration history
@@ -14,6 +14,7 @@ The repository currently includes:
 - Explainable AI job matching and separate eligibility evaluation with persisted results
 - Job-specific resume tailoring and editable cover letters generated from candidate profile facts
 - Private ATS-friendly PDF/DOCX export for tailored resumes and cover letters
+- Referral contact management from user-provided public company pages, verification states, and editable outreach tracking
 - Job search, filtering, pagination, bookmarking, source-status reporting, and discovery refresh APIs
 - Honest manual-link/limited status for sources without permitted automated adapters
 - React (JSX) + Vite + Tailwind CSS frontend with dashboard, resume management, and profile settings
