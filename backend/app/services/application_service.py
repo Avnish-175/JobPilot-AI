@@ -166,44 +166,58 @@ class ApplicationService:
         tailored_resume_id: Optional[int] = None,
         cover_letter_id: Optional[int] = None,
     ) -> Application:
+        from pathlib import Path
+
         app = self.get_application(application_id)
         if any(r.status == "running" for r in app.runs):
             raise AppError("An automation run is already active for this application.", status_code=409)
+        if not app.fields:
+            raise AppError("Inspect the application form and review field mappings before filling it.", status_code=409)
 
         if tailored_resume_id is not None:
+            resume = self.db.get(TailoredResume, tailored_resume_id)
+            if resume is None or resume.candidate_id != app.candidate_id or resume.job_id != app.job_id:
+                raise AppError("Selected tailored resume does not belong to this candidate and job.", status_code=400)
             app.tailored_resume_id = tailored_resume_id
+
         if cover_letter_id is not None:
+            letter = self.db.get(CoverLetter, cover_letter_id)
+            if letter is None or letter.candidate_id != app.candidate_id or letter.job_id != app.job_id:
+                raise AppError("Selected cover letter does not belong to this candidate and job.", status_code=400)
             app.cover_letter_id = cover_letter_id
 
-        resume_path = None
-        if app.tailored_resume_id:
-            doc = self.db.scalar(
-                select(GeneratedDocument)
-                .where(
-                    GeneratedDocument.candidate_id == app.candidate_id,
-                    GeneratedDocument.document_type == "tailored_resume",
-                    GeneratedDocument.source_record_id == app.tailored_resume_id,
-                )
-                .order_by(GeneratedDocument.created_at.desc())
-            )
-            if doc:
-                from pathlib import Path
-                resume_path = Path(doc.file_path)
+        storage_root = (Path(__file__).resolve().parents[3] / "storage" / "generated_documents").resolve()
 
-        cover_path = None
-        if app.cover_letter_id:
+        def resolve_generated_document(document_type: str, source_record_id: int) -> Path:
             doc = self.db.scalar(
                 select(GeneratedDocument)
                 .where(
                     GeneratedDocument.candidate_id == app.candidate_id,
-                    GeneratedDocument.document_type == "cover_letter",
-                    GeneratedDocument.source_record_id == app.cover_letter_id,
+                    GeneratedDocument.job_id == app.job_id,
+                    GeneratedDocument.document_type == document_type,
+                    GeneratedDocument.source_record_id == source_record_id,
                 )
                 .order_by(GeneratedDocument.created_at.desc())
             )
-            if doc:
-                from pathlib import Path
-                cover_path = Path(doc.file_path)
+            if doc is None:
+                raise AppError(f"No generated {document_type.replace('_', ' ')} file exists for this application.", status_code=400)
+            path = Path(doc.file_path).resolve()
+            if not path.is_relative_to(storage_root) or path.suffix.lower() not in {".pdf", ".docx"}:
+                raise AppError("Generated document path is outside the permitted private document storage.", status_code=400)
+            if path.name != doc.stored_filename or not path.is_file():
+                raise AppError("Generated document is missing or its storage metadata is inconsistent.", status_code=400)
+            if doc.file_format.lower() != path.suffix.lstrip("."):
+                raise AppError("Generated document format does not match its stored file.", status_code=400)
+            return path
+
+        resume_path = (
+            resolve_generated_document("tailored_resume", app.tailored_resume_id)
+            if app.tailored_resume_id else None
+        )
+        cover_path = (
+            resolve_generated_document("cover_letter", app.cover_letter_id)
+            if app.cover_letter_id else None
+        )
 
         run = AutomationRun(
             application_id=app.id,
@@ -212,20 +226,33 @@ class ApplicationService:
         )
         self.db.add(run)
         self.db.commit()
+        self.db.refresh(run)
 
         field_values = {
             f.field_name: f.mapped_value
             for f in app.fields
             if f.mapped_value and f.mapped_value.strip()
         }
-        result = await fill_application_form(
-            url=app.application_url,
-            field_values=field_values,
-            resume_path=resume_path,
-            cover_letter_path=cover_path,
-        )
-        run.finished_at = datetime.now(timezone.utc)
+        try:
+            result = await fill_application_form(
+                url=app.application_url,
+                field_values=field_values,
+                resume_path=resume_path,
+                cover_letter_path=cover_path,
+            )
+        except Exception:
+            self.db.rollback()
+            failed_run = self.db.get(AutomationRun, run.id)
+            failed_app = self.get_application(application_id)
+            if failed_run is not None:
+                failed_run.status = "failed"
+                failed_run.error_message = "Form filling failed unexpectedly; no final submit action was performed."
+                failed_run.finished_at = datetime.now(timezone.utc)
+            failed_app.status = "failed"
+            self.db.commit()
+            return self.get_application(application_id)
 
+        run.finished_at = datetime.now(timezone.utc)
         if result.paused:
             run.status = "paused"
             run.pause_reason = result.pause_reason
