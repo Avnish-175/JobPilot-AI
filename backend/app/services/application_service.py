@@ -4,7 +4,12 @@ from typing import List, Optional, Tuple
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.automation.playwright_runner import fill_application_form, inspect_application_form
+from app.automation.playwright_runner import (
+    close_browser_session,
+    fill_application_form,
+    get_browser_session_status,
+    inspect_application_form,
+)
 from app.core.exceptions import AppError, NotFoundError
 from app.models.application import Application, ApplicationField, AutomationRun
 from app.models.job import Job
@@ -240,6 +245,7 @@ class ApplicationService:
                 field_values=field_values,
                 resume_path=resume_path,
                 cover_letter_path=cover_path,
+                application_id=app.id,
             )
         except Exception:
             self.db.rollback()
@@ -268,6 +274,14 @@ class ApplicationService:
         self.db.add(app)
         self.db.commit()
         return self.get_application(app.id)
+
+    async def get_browser_session(self, application_id: int) -> dict:
+        self.get_application(application_id)
+        return await get_browser_session_status(application_id)
+
+    async def close_browser(self, application_id: int) -> dict:
+        self.get_application(application_id)
+        return await close_browser_session(application_id)
 
     def approve_and_record_submission(
         self, application_id: int, payload: ApplicationSubmitApproval
