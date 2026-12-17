@@ -7,7 +7,7 @@ from typing import List, Optional, Tuple
 from fastapi import UploadFile
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, selectinload
 
 from app.automation.playwright_runner import (
     close_browser_session,
@@ -45,7 +45,7 @@ class ApplicationService:
 
         existing = self.db.scalar(
             select(Application)
-            .options(joinedload(Application.fields), joinedload(Application.runs), joinedload(Application.events), joinedload(Application.notes), joinedload(Application.proofs))
+            .options(selectinload(Application.fields), selectinload(Application.runs), selectinload(Application.events), selectinload(Application.notes), selectinload(Application.proofs))
             .where(Application.candidate_id == profile.id, Application.job_id == job_id)
         )
         if existing is not None:
@@ -78,7 +78,7 @@ class ApplicationService:
         profile = self.profile_service.get_or_create_profile()
         stmt = (
             select(Application)
-            .options(joinedload(Application.fields), joinedload(Application.runs))
+            .options(selectinload(Application.fields), selectinload(Application.runs), selectinload(Application.events), selectinload(Application.notes), selectinload(Application.proofs))
             .where(Application.candidate_id == profile.id)
             .order_by(Application.created_at.desc())
         )
@@ -475,9 +475,9 @@ class ApplicationService:
 
     async def upload_proof(self, application_id: int, upload: UploadFile, proof_type: str) -> Application:
         app = self.get_application(application_id)
-        allowed = {".png": ("image/png", b"\\x89PNG\\r\\n\\x1a\\n"),
-                   ".jpg": ("image/jpeg", b"\\xff\\xd8\\xff"),
-                   ".jpeg": ("image/jpeg", b"\\xff\\xd8\\xff"),
+        allowed = {".png": ("image/png", bytes.fromhex("89504e470d0a1a0a")),
+                   ".jpg": ("image/jpeg", bytes.fromhex("ffd8ff")),
+                   ".jpeg": ("image/jpeg", bytes.fromhex("ffd8ff")),
                    ".webp": ("image/webp", b"RIFF"),
                    ".pdf": ("application/pdf", b"%PDF-")}
         filename = Path(upload.filename or "evidence").name
@@ -500,7 +500,6 @@ class ApplicationService:
         if not destination.is_relative_to(root):
             raise AppError("Invalid evidence storage path.", status_code=400)
         destination.write_bytes(data)
-        profile = self.profile_service.get_or_create_profile()
         self.db.add(ApplicationProof(
             application_id=app.id, proof_type=(proof_type or "other")[:64],
             original_filename=filename[:255], file_path=str(destination),
