@@ -29,7 +29,7 @@ app.include_router(api_router)
 def root() -> dict:
     return {
         "name": settings.app_name,
-        "phase": "Phase 0 - Foundation",
+        "phase": "Phase 2 - Multi-Source Job Discovery",
         "docs": "/docs",
         "health": "/api/v1/health",
     }
