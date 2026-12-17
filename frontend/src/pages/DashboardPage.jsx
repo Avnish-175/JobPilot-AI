@@ -11,6 +11,8 @@ export function DashboardPage() {
   const [profile, setProfile] = useState(null);
   const [summary, setSummary] = useState(null);
   const [matchStats, setMatchStats] = useState(null);
+  const [applicationStats, setApplicationStats] = useState(null);
+  const [recentApplications, setRecentApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -18,17 +20,21 @@ export function DashboardPage() {
     let active = true;
     async function load() {
       try {
-        const [healthRes, profileRes, summaryRes, matchStatsRes] = await Promise.all([
+        const [healthRes, profileRes, summaryRes, matchStatsRes, appStatsRes, appsRes] = await Promise.all([
           api.getHealth(),
           api.getProfile(),
           api.getProfileSummary(),
           api.getMatchStats(),
+          api.getApplicationStats(),
+          api.listApplications(),
         ]);
         if (active) {
           setHealth(healthRes);
           setProfile(profileRes);
           setSummary(summaryRes);
           setMatchStats(matchStatsRes);
+          setApplicationStats(appStatsRes);
+          setRecentApplications((appsRes || []).slice(0, 5));
         }
       } catch (err) {
         if (active) {
@@ -187,6 +193,40 @@ export function DashboardPage() {
           )}
         </Card>
       </div>
+
+
+      <Card title="Application Tracking" description="Your current application pipeline">
+        {applicationStats ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+              {[
+                ['Total', applicationStats.total],
+                ['Preparing', applicationStats.preparing],
+                ['Applied', applicationStats.applied],
+                ['Interviews', applicationStats.interview],
+                ['Offers', applicationStats.offer],
+                ['Unconfirmed', applicationStats.unconfirmed],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <p className="text-xs font-medium text-slate-500">{label}</p>
+                  <p className="mt-1 text-xl font-semibold text-slate-900">{value}</p>
+                </div>
+              ))}
+            </div>
+            {recentApplications.length > 0 ? (
+              <div className="divide-y divide-slate-100">
+                {recentApplications.map((app) => (
+                  <div key={app.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                    <span className="font-medium text-slate-800">Application #{app.id} · Job #{app.job_id}</span>
+                    <Badge variant="primary">{app.status}</Badge>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="text-sm text-slate-500">No applications tracked yet.</p>}
+            <Link to="/tracker" className="text-sm font-medium text-indigo-600 hover:text-indigo-700">Open application tracker</Link>
+          </div>
+        ) : <p className="text-sm text-slate-500">Application statistics are not available yet.</p>}
+      </Card>
 
       <Card title="AI Job Matching" description="Your latest match and eligibility results">
         {matchStats ? (
