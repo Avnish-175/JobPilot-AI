@@ -22,46 +22,48 @@
 ### Implemented in Phase 6
 - `applications`, `application_fields`, `automation_runs`, and `application_proofs` track preparation and inspection metadata.
 - Playwright inspects public HTTP(S) application pages and pauses on detected CAPTCHA, MFA, or login gates.
-- Phase 6B adds controlled filling of reviewed candidate field values and private generated document attachments. JobPilot does not click final submission; candidate-reported attempts remain **Unconfirmed**.
-- URL validation rejects non-public destinations and rechecks browser requests. DNS rebinding remains a residual risk of browser-based URL inspection.
+- Controlled filling attaches private generated documents and pauses for candidate review; JobPilot does not click final submission.
+- URL validation rejects non-public destinations and rechecks browser requests. DNS rebinding remains a residual risk.
 
 ### Implemented in Phase 7
 - `application_events` and `application_notes` provide chronological activity and candidate-owned notes. Applications include follow-up, recruiter, and interview metadata.
-- Status changes are validated and recorded with source and timestamp. Legacy `paused` and `submitted` values are normalized for tracker display; candidate-reported submissions remain `Unconfirmed` without independent confirmation.
+- Status changes are validated and recorded with source and timestamp. Legacy statuses are normalized for tracker display; candidate-reported submissions remain unconfirmed without independent confirmation.
 - Evidence uploads use randomized private filenames, size/extension/signature checks, candidate ownership, and path-contained downloads.
-- `/tracker` provides status, timeline, notes, follow-ups, and evidence management; dashboard displays application pipeline statistics.
+- `/tracker` provides status, timeline, notes, follow-ups, and evidence management.
 
-### Planned for Upcoming Phases
-- **System:** notifications, user_settings, audit_events
+### Implemented in Phase 8
+- `notifications` stores candidate-owned local notifications with a unique candidate/deduplication-key constraint and optional related job/application references.
+- `notification_preferences` stores alert toggles, match threshold, reminder lead time, timezone, and a discovery-frequency value.
+- Notification generation covers high-match jobs, application status events, follow-ups, and interviews. No external email/SMS delivery is configured.
+- APScheduler runs in-process from the FastAPI startup/shutdown lifecycle. It runs at startup and every six hours while the API process is running. Use a single Uvicorn worker; each worker would otherwise start its own scheduler.
+- Analytics use SQL aggregation for discovered jobs, saved jobs, match scores/eligibility, application statuses, and follow-ups.
+- Job discovery is still user-triggered; the stored discovery-frequency preference is not yet wired to scheduled discovery.
 
 ## 3. Job-Source Adapter Architecture (Phase 2)
 
 `backend/app/integrations/base.py` defines `JobSourceAdapter` and `NormalizedJob`.
-- **Active ATS Adapters (`backend/app/integrations/ats_adapters.py`):** Greenhouse, Lever, Ashby, and SmartRecruiters using their public job-board endpoints, configured via `backend/app/integrations/boards_config.py`.
-- **Manual Link / Limited Sources:** LinkedIn, Indeed, Naukri, Glassdoor, Internshala, Wellfound, YC Work at a Startup, Company Career Pages, and RSS Feeds are tracked honestly in `registry.py` without unauthorized scraping.
-- **Deduplication & Refresh:** `JobDiscoveryService` deduplicates by `(source_name, external_source_id)` and `normalized_apply_url`, updating `last_verified_at` on refresh.
+- **Active ATS Adapters:** Greenhouse, Lever, Ashby, and SmartRecruiters using public job-board endpoints configured in `boards_config.py`.
+- **Manual Link / Limited Sources:** LinkedIn, Indeed, Naukri, Glassdoor, Internshala, Wellfound, YC Work at a Startup, Company Career Pages, and RSS Feeds are tracked without unauthorized scraping.
+- **Deduplication & Refresh:** Job discovery deduplicates normalized jobs and refreshes existing records.
 
 ## 4. AI Matching & Eligibility Engine (Phase 3)
 
-- **Matching (`backend/app/services/matching_engine.py`):** Weighted scoring (Skills 35%, Role 25%, Education 15%, Experience 10%, Location 10%, Employment 5%) using local `all-MiniLM-L6-v2` (if cached) or `TfidfVectorizer` + cosine similarity fallback.
-- **Eligibility (`backend/app/services/eligibility_engine.py`):** Separate rule-based evaluation against explicit job requirements (`Eligible`, `Potentially Eligible`, `Not Eligible`, `Unknown / Insufficient Information`). Missing requirements never cause automatic rejection.
+- Weighted scoring (Skills 35%, Role 25%, Education 15%, Experience 10%, Location 10%, Employment 5%) uses cached local `all-MiniLM-L6-v2` or a TF-IDF/cosine fallback.
+- Eligibility is evaluated separately against explicit job requirements. Missing requirements do not cause automatic rejection.
 
 ## 5. Resume Tailoring & Document Generation (Phase 4)
 
-- **Tailoring (`backend/app/services/preparation_service.py`):** Creates job-specific `TailoredResume` and `CoverLetter` versions from verified candidate data without modifying original uploaded resumes.
-- **Private Export (`backend/app/services/document_generator.py`):** Generates ATS-friendly PDF (PyMuPDF) and DOCX (python-docx) files in `storage/generated_documents/`, served through `/api/v1/preparation/documents/{id}/download` with candidate-ownership and storage-path validation.
-
+- Tailored resumes and cover letters use verified candidate profile facts without modifying original uploaded resumes.
+- PDF and DOCX exports are stored privately and served only after candidate ownership and path validation.
 
 ## 6. Referral Intelligence (Phase 5)
 
-- Public-page discovery accepts user-supplied company pages, rejects local/private destinations, does not follow redirects, and limits fetched HTML to 2 MB.
+- Public-page discovery accepts user-supplied company pages, rejects local/private destinations, does not follow redirects, and limits fetched HTML.
 - Discovered profile links remain unverified until explicitly verified. Email outreach requires a verified contact with a valid email address.
 - Outreach messages are editable drafts; sending remains a manual user action.
 
-
 ## 7. Controlled Application Form Preparation (Phase 6B)
 
-- Playwright inspects and fills supported public HTTP(S) form controls using only candidate field values reviewed in JobPilot. A visible browser remains open so the candidate can inspect and correct the actual form before manually continuing. JobPilot never clicks the site's final submit button.
-- Browser requests are checked for public destinations, including redirects and subresources; CAPTCHA, MFA, login gates, and unsafe navigation pause the run. DNS rebinding remains a residual risk because DNS validation and the browser connection resolution are separate.
-- Resume and cover-letter attachments are selected from generated-document records belonging to the active candidate and job. File paths are constrained to private `storage/generated_documents/` and PDF/DOCX files.
-- The Automation Center lists exported documents for the selected job, lets the candidate choose attachments, exposes live-session status, saves candidate-reviewed form values back to the application, and provides an explicit close action. Sessions are process-local and close on backend shutdown; a backend restart ends any active session. Actual submission remains manual; candidate-reported attempts remain `unconfirmed`.
+- Playwright fills supported public form controls using reviewed candidate values. A visible browser remains open for candidate review; the final submit action remains manual.
+- Browser requests are checked for public destinations. CAPTCHA, MFA, login gates, and unsafe navigation pause the run.
+- Generated attachments must belong to the active candidate and job and reside inside private generated-document storage.
