@@ -2,7 +2,7 @@
 
 Local-first, AI-powered job discovery and application management platform for personal use.
 
-## Implemented: Phases 0–3
+## Implemented: Phases 0–4
 
 The repository currently includes:
 - Modular FastAPI backend with PostgreSQL, SQLAlchemy, and a linked Alembic migration history
@@ -10,7 +10,9 @@ The repository currently includes:
 - Resume upload, private local storage, PDF/DOCX text extraction, and structured parsing
 - Candidate education, skills, projects, experience, and certification management
 - Resume review and candidate-confirmed profile import
-- Multi-source job discovery from configured Greenhouse, Lever, Ashby, and SmartRecruiters public boards\n- Explainable AI job matching and separate eligibility evaluation with persisted results\n- Job search, filtering, pagination, bookmarking, source-status reporting, and discovery refresh APIs\n- Honest manual-link/limited status for sources without permitted automated adapters
+- Multi-source job discovery from configured Greenhouse, Lever, Ashby, and SmartRecruiters public boards\n- Explainable AI job matching and separate eligibility evaluation with persisted results
+- Job-specific resume tailoring and editable cover letters generated from candidate profile facts
+- Private ATS-friendly PDF/DOCX export for tailored resumes and cover letters\n- Job search, filtering, pagination, bookmarking, source-status reporting, and discovery refresh APIs\n- Honest manual-link/limited status for sources without permitted automated adapters
 - React (JSX) + Vite + Tailwind CSS frontend with dashboard, resume management, and profile settings
 - Local-first storage layout (`storage/`) excluded from Git
 
@@ -43,7 +45,7 @@ This installs dependencies into the active Python installation; no virtual envir
 
 ### 3. Initialize the database
 
-From the `backend` directory, apply the committed Phase 0, Phase 1, and Phase 2 migrations:
+From the `backend` directory, apply the committed migrations:
 
 ```powershell
 alembic upgrade head
