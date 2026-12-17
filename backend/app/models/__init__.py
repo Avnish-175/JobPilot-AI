@@ -1,6 +1,8 @@
 from app.models.application import (
     Application,
+    ApplicationEvent,
     ApplicationField,
+    ApplicationNote,
     ApplicationProof,
     AutomationRun,
 )
@@ -41,4 +43,6 @@ __all__ = [
     "ApplicationField",
     "AutomationRun",
     "ApplicationProof",
+    "ApplicationEvent",
+    "ApplicationNote",
 ]

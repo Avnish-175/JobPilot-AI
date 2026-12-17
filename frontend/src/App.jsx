@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { AppShell } from './layouts/AppShell';
+import { ApplicationTrackerPage } from './pages/ApplicationTrackerPage';
 import { AutomationCenterPage } from './pages/AutomationCenterPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DiscoverPage } from './pages/DiscoverPage';
@@ -31,6 +32,7 @@ export function App() {
           <Route path="/resumes" element={<ResumesPage />} />
           <Route path="/referrals" element={<ReferralsPage />} />
           <Route path="/applications" element={<PreparationPage />} />
+          <Route path="/tracker" element={<ApplicationTrackerPage />} />
           <Route path="/automation" element={<AutomationCenterPage />} />
           <Route
             path="/analytics"

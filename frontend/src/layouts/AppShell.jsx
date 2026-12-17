@@ -22,6 +22,7 @@ const NAV_ITEMS = [
   { to: '/resumes', label: 'My Resumes', icon: FileText },
   { to: '/referrals', label: 'Referrals', icon: Users },
   { to: '/applications', label: 'Applications', icon: Briefcase },
+  { to: '/tracker', label: 'Application Tracker', icon: Briefcase },
   { to: '/automation', label: 'Automation Center', icon: Bot },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/notifications', label: 'Notifications', icon: Bell },

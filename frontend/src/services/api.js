@@ -187,4 +187,25 @@ export const api = {
     request(`/applications/${id}/fields`, { method: 'PUT', body: JSON.stringify(updates) }),
   submitApplication: (id, payload) =>
     request(`/applications/${id}/submit`, { method: 'POST', body: JSON.stringify(payload) }),
+
+  // Application Tracker (Phase 7)
+  getApplicationStats: () => request('/applications/stats'),
+  updateApplicationStatus: (id, payload) =>
+    request(`/applications/${id}/status`, { method: 'PUT', body: JSON.stringify(payload) }),
+  updateApplicationFollowUp: (id, payload) =>
+    request(`/applications/${id}/follow-up`, { method: 'PUT', body: JSON.stringify(payload) }),
+  addApplicationNote: (id, content) =>
+    request(`/applications/${id}/notes`, { method: 'POST', body: JSON.stringify({ content }) }),
+  deleteApplicationNote: (id, noteId) =>
+    request(`/applications/${id}/notes/${noteId}`, { method: 'DELETE' }),
+  uploadApplicationProof: (id, file, proofType = 'confirmation') => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request(`/applications/${id}/proofs?proof_type=${encodeURIComponent(proofType)}`, {
+      method: 'POST',
+      body: fd,
+    });
+  },
+  getProofDownloadUrl: (proofId) =>
+    `${API_BASE_URL}/applications/proofs/${proofId}/download`,
 };
