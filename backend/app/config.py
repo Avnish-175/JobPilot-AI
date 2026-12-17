@@ -40,7 +40,8 @@ class Settings(BaseSettings):
     logs_dir: Path = Field(default=PROJECT_ROOT / "storage" / "logs")
 
     ollama_base_url: str = "http://127.0.0.1:11434"
-    ollama_model: str = "llama3.2:3b"
+    # Keep the default aligned with the lightweight model used on the local machine.
+    ollama_model: str = "qwen2.5:1.5b"
 
     @property
     def cors_origin_list(self) -> List[str]:
