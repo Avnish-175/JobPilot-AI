@@ -211,10 +211,13 @@ async def fill_application_form(
         return FillResult(paused=True, pause_reason="Application session identifier is required.")
     if not _is_public_http_url(url):
         return FillResult(paused=True, pause_reason="Application URL is not a permitted public HTTP(S) destination.")
-    if application_id in _BROWSER_SESSIONS:
-        status = await get_browser_session_status(application_id)
-        if status["active"]:
-            return FillResult(paused=True, pause_reason="A visible browser session is already open for this application.")
+    if _BROWSER_SESSIONS:
+        if application_id in _BROWSER_SESSIONS:
+            status = await get_browser_session_status(application_id)
+            if status["active"]:
+                return FillResult(paused=True, pause_reason="A visible browser session is already open for this application.")
+        else:
+            return FillResult(paused=True, pause_reason="Another application browser session is open. Close it before starting a new one.")
     try:
         from playwright.async_api import async_playwright
     except ImportError:
