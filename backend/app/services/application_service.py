@@ -2,8 +2,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 import uuid
 
-from fastapi import UploadFile
 from typing import List, Optional, Tuple
+
+from fastapi import UploadFile
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
@@ -44,7 +45,7 @@ class ApplicationService:
 
         existing = self.db.scalar(
             select(Application)
-            .options(joinedload(Application.fields), joinedload(Application.runs))
+            .options(joinedload(Application.fields), joinedload(Application.runs), joinedload(Application.events), joinedload(Application.notes), joinedload(Application.proofs))
             .where(Application.candidate_id == profile.id, Application.job_id == job_id)
         )
         if existing is not None:
@@ -68,6 +69,8 @@ class ApplicationService:
             status="preparing",
         )
         self.db.add(app)
+        self.db.flush()
+        self._record_event(app, None, "Preparing", "system", "Application created.")
         self.db.commit()
         return self.get_application(app.id)
 
@@ -151,7 +154,9 @@ class ApplicationService:
             )
 
         run.status = "completed"
+        previous_status = self._canonical_status(app.status)
         app.status = "ready_for_review"
+        self._record_event(app, previous_status, "Ready for Review", "system", "Application form inspected.")
         self.db.add(run)
         self.db.add(app)
         self.db.commit()
@@ -327,8 +332,10 @@ class ApplicationService:
             if payload.confirmation_reference and payload.confirmation_reference.strip()
             else None
         )
+        previous_status = self._canonical_status(app.status)
         app.status = "unconfirmed"
         self.db.add(app)
+        self._record_event(app, previous_status, "Unconfirmed", "manual", "Candidate reported a manual submission attempt; no independent confirmation was captured.")
         self.db.commit()
         return self.get_application(app.id)
 
