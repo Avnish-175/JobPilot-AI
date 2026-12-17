@@ -1,7 +1,7 @@
 """Phase 1: candidate profile extensions, resumes, and structured candidate details
 
 Revision ID: 0002_phase1
-Revises:
+Revises: 0001_initial
 Create Date: 2026-12-17
 """
 
@@ -11,7 +11,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "0002_phase1"
-down_revision: Union[str, None] = None
+down_revision: Union[str, None] = "0001_initial"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
