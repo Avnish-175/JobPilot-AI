@@ -30,7 +30,7 @@ app.include_router(api_router)
 def root() -> dict:
     return {
         "name": settings.app_name,
-        "phase": "Phase 6B - Controlled Form Filling & Document Attachment",
+        "phase": "Phase 7 - Complete Application Tracking & Management",
         "docs": "/docs",
         "health": "/api/v1/health",
     }
