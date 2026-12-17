@@ -18,6 +18,9 @@ const STATUS_BADGE = {
 export function AutomationCenterPage() {
   const [jobs, setJobs] = useState([]);
   const [applications, setApplications] = useState([]);
+  const [generatedDocuments, setGeneratedDocuments] = useState([]);
+  const [selectedResumeId, setSelectedResumeId] = useState('');
+  const [selectedCoverLetterId, setSelectedCoverLetterId] = useState('');
   const [selectedJobId, setSelectedJobId] = useState('');
   const [activeApp, setActiveApp] = useState(null);
   const [confirmationRef, setConfirmationRef] = useState('');
@@ -46,6 +49,20 @@ export function AutomationCenterPage() {
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    if (!activeApp?.job_id) {
+      setGeneratedDocuments([]);
+      return;
+    }
+    let cancelled = false;
+    api.listGeneratedDocuments(activeApp.job_id)
+      .then((items) => { if (!cancelled) setGeneratedDocuments(items || []); })
+      .catch(() => { if (!cancelled) setGeneratedDocuments([]); });
+    setSelectedResumeId(activeApp.tailored_resume_id ? String(activeApp.tailored_resume_id) : '');
+    setSelectedCoverLetterId(activeApp.cover_letter_id ? String(activeApp.cover_letter_id) : '');
+    return () => { cancelled = true; };
+  }, [activeApp?.id, activeApp?.job_id]);
 
   async function handleStartSession() {
     if (!selectedJobId) return;
@@ -197,8 +214,8 @@ export function AutomationCenterPage() {
                   try {
                     const updated = await api.fillApplication(
                       activeApp.id,
-                      activeApp.tailored_resume_id,
-                      activeApp.cover_letter_id
+                      selectedResumeId || null,
+                      selectedCoverLetterId || null
                     );
                     setActiveApp(updated);
                     await loadAll();
@@ -229,6 +246,28 @@ export function AutomationCenterPage() {
               >
                 Open Original Form <ExternalLink className="h-3.5 w-3.5" />
               </a>
+            </div>
+
+            <div className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-slate-600">Tailored resume file</label>
+                <select value={selectedResumeId} onChange={(e) => setSelectedResumeId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs">
+                  <option value="">Do not attach a resume</option>
+                  {[...new Map(generatedDocuments.filter((d) => d.document_type === 'tailored_resume').map((d) => [d.source_record_id, d])).values()].map((d) => (
+                    <option key={d.id} value={d.source_record_id}>{d.stored_filename}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600">Cover letter file</label>
+                <select value={selectedCoverLetterId} onChange={(e) => setSelectedCoverLetterId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs">
+                  <option value="">Do not attach a cover letter</option>
+                  {[...new Map(generatedDocuments.filter((d) => d.document_type === 'cover_letter').map((d) => [d.source_record_id, d])).values()].map((d) => (
+                    <option key={d.id} value={d.source_record_id}>{d.stored_filename}</option>
+                  ))}
+                </select>
+              </div>
+              <p className="text-xs text-slate-500 sm:col-span-2">Only exported PDF/DOCX files for this job are selectable. Export documents first from Application Preparation.</p>
             </div>
 
             {activeApp.fields?.length > 0 && (
