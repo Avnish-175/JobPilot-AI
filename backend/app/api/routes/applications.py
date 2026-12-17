@@ -54,6 +54,20 @@ def update_application_fields(
     return ApplicationService(db).update_fields(application_id, updates)
 
 
+@router.post("/{application_id}/fill", response_model=ApplicationResponse)
+async def fill_application(
+    application_id: int,
+    tailored_resume_id: int | None = None,
+    cover_letter_id: int | None = None,
+    db: Session = Depends(get_db),
+) -> ApplicationResponse:
+    return await ApplicationService(db).fill_and_attach(
+        application_id=application_id,
+        tailored_resume_id=tailored_resume_id,
+        cover_letter_id=cover_letter_id,
+    )
+
+
 @router.post("/{application_id}/submit", response_model=ApplicationResponse)
 def approve_and_submit(
     application_id: int,

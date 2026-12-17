@@ -172,6 +172,13 @@ export const api = {
   listApplications: () => request('/applications'),
   inspectApplication: (id) =>
     request(`/applications/${id}/inspect`, { method: 'POST' }),
+  fillApplication: (id, tailoredResumeId, coverLetterId) => {
+    const qs = new URLSearchParams();
+    if (tailoredResumeId) qs.set('tailored_resume_id', String(tailoredResumeId));
+    if (coverLetterId) qs.set('cover_letter_id', String(coverLetterId));
+    const q = qs.toString();
+    return request(`/applications/${id}/fill${q ? `?${q}` : ''}`, { method: 'POST' });
+  },
   updateApplicationFields: (id, updates) =>
     request(`/applications/${id}/fields`, { method: 'PUT', body: JSON.stringify(updates) }),
   submitApplication: (id, payload) =>

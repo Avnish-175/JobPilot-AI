@@ -190,6 +190,37 @@ export function AutomationCenterPage() {
                 <Play className="h-3.5 w-3.5" />
                 Inspect Form &amp; Map Fields
               </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const updated = await api.fillApplication(
+                      activeApp.id,
+                      activeApp.tailored_resume_id,
+                      activeApp.cover_letter_id
+                    );
+                    setActiveApp(updated);
+                    await loadAll();
+                    setFeedback({
+                      type: updated.status === 'paused' ? 'warning' : 'success',
+                      message:
+                        updated.status === 'paused'
+                          ? updated.runs?.[updated.runs.length - 1]?.pause_reason || 'Paused for manual intervention.'
+                          : 'Supported fields filled & documents attached. Ready for review.',
+                    });
+                  } catch (err) {
+                    setFeedback({ type: 'error', message: err.message || 'Fill failed.' });
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                disabled={busy}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-900"
+              >
+                <Bot className="h-3.5 w-3.5" />
+                Fill Form &amp; Attach Docs
+              </button>
               <a
                 href={activeApp.application_url}
                 target="_blank"

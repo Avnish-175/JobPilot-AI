@@ -4,10 +4,11 @@ from typing import List, Optional, Tuple
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.automation.playwright_runner import inspect_application_form
+from app.automation.playwright_runner import fill_application_form, inspect_application_form
 from app.core.exceptions import AppError, NotFoundError
 from app.models.application import Application, ApplicationField, AutomationRun
 from app.models.job import Job
+from app.models.tailoring import GeneratedDocument
 from app.models.tailoring import CoverLetter, TailoredResume
 from app.schemas.application import ApplicationFieldUpdateItem, ApplicationSubmitApproval
 from app.services.candidate_profile_service import CandidateProfileService
@@ -156,6 +157,87 @@ class ApplicationService:
                 field.value_source = "user_edited"
                 field.needs_manual_input = not bool(item.mapped_value)
                 self.db.add(field)
+        self.db.commit()
+        return self.get_application(app.id)
+
+    async def fill_and_attach(
+        self,
+        application_id: int,
+        tailored_resume_id: Optional[int] = None,
+        cover_letter_id: Optional[int] = None,
+    ) -> Application:
+        app = self.get_application(application_id)
+        if any(r.status == "running" for r in app.runs):
+            raise AppError("An automation run is already active for this application.", status_code=409)
+
+        if tailored_resume_id is not None:
+            app.tailored_resume_id = tailored_resume_id
+        if cover_letter_id is not None:
+            app.cover_letter_id = cover_letter_id
+
+        resume_path = None
+        if app.tailored_resume_id:
+            doc = self.db.scalar(
+                select(GeneratedDocument)
+                .where(
+                    GeneratedDocument.candidate_id == app.candidate_id,
+                    GeneratedDocument.document_type == "tailored_resume",
+                    GeneratedDocument.source_record_id == app.tailored_resume_id,
+                )
+                .order_by(GeneratedDocument.created_at.desc())
+            )
+            if doc:
+                from pathlib import Path
+                resume_path = Path(doc.file_path)
+
+        cover_path = None
+        if app.cover_letter_id:
+            doc = self.db.scalar(
+                select(GeneratedDocument)
+                .where(
+                    GeneratedDocument.candidate_id == app.candidate_id,
+                    GeneratedDocument.document_type == "cover_letter",
+                    GeneratedDocument.source_record_id == app.cover_letter_id,
+                )
+                .order_by(GeneratedDocument.created_at.desc())
+            )
+            if doc:
+                from pathlib import Path
+                cover_path = Path(doc.file_path)
+
+        run = AutomationRun(
+            application_id=app.id,
+            status="running",
+            started_at=datetime.now(timezone.utc),
+        )
+        self.db.add(run)
+        self.db.commit()
+
+        field_values = {
+            f.field_name: f.mapped_value
+            for f in app.fields
+            if f.mapped_value and f.mapped_value.strip()
+        }
+        result = await fill_application_form(
+            url=app.application_url,
+            field_values=field_values,
+            resume_path=resume_path,
+            cover_letter_path=cover_path,
+        )
+        run.finished_at = datetime.now(timezone.utc)
+
+        if result.paused:
+            run.status = "paused"
+            run.pause_reason = result.pause_reason
+            app.status = "paused"
+        else:
+            run.status = "completed"
+            if result.warnings:
+                run.pause_reason = " | ".join(result.warnings)
+            app.status = "ready_for_review"
+
+        self.db.add(run)
+        self.db.add(app)
         self.db.commit()
         return self.get_application(app.id)
 
