@@ -12,10 +12,11 @@
 ### Implemented
 - `candidate_profiles`, resumes, structured candidate education/skills/projects/experience/certifications.\n- `jobs`, `job_searches`, and `saved_jobs` for normalized opportunities and bookmarks.
 
+### Implemented in Phase 4
+- `tailored_resumes`, `cover_letters`, and `generated_documents` for job-specific preparation and private exports.
+
 ### Planned for Upcoming Phases
-- **Applications & Docs:** `applications`, `application_documents`, `application_events`
-- **Referrals:** `referral_contacts`, `referral_outreach`
-- **Applications & Docs:** `applications`, `application_documents`, `application_events`
+- **Applications:** `applications`, `application_events`
 - **Referrals:** `referral_contacts`, `referral_outreach`
 - **System & Automation:** `automation_runs`, `notifications`, `user_settings`, `audit_events`
 
