@@ -9,7 +9,6 @@ from app.core.exceptions import AppError, NotFoundError
 from app.models.application import Application, ApplicationField, AutomationRun
 from app.models.job import Job
 from app.models.tailoring import CoverLetter, TailoredResume
-from app.models.tailoring import CoverLetter, TailoredResume
 from app.schemas.application import ApplicationFieldUpdateItem, ApplicationSubmitApproval
 from app.services.candidate_profile_service import CandidateProfileService
 
@@ -39,15 +38,6 @@ class ApplicationService:
         )
         if existing is not None:
             return existing
-
-        if tailored_resume_id is not None:
-            resume = self.db.get(TailoredResume, tailored_resume_id)
-            if resume is None or resume.candidate_id != profile.id or resume.job_id != job_id:
-                raise AppError("Selected tailored resume does not belong to this candidate and job.", status_code=400)
-        if cover_letter_id is not None:
-            letter = self.db.get(CoverLetter, cover_letter_id)
-            if letter is None or letter.candidate_id != profile.id or letter.job_id != job_id:
-                raise AppError("Selected cover letter does not belong to this candidate and job.", status_code=400)
 
         if tailored_resume_id is not None:
             resume = self.db.get(TailoredResume, tailored_resume_id)
