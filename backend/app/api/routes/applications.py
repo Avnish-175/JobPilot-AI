@@ -90,3 +90,10 @@ async def close_application_browser_session(
     application_id: int, db: Session = Depends(get_db)
 ) -> BrowserSessionResponse:
     return await ApplicationService(db).close_browser(application_id)
+
+
+@router.post("/{application_id}/browser-session/sync", response_model=ApplicationResponse)
+async def sync_application_browser_form(
+    application_id: int, db: Session = Depends(get_db)
+) -> ApplicationResponse:
+    return await ApplicationService(db).sync_browser_form(application_id)
