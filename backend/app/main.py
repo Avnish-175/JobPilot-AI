@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import api_router
 from app.config import get_settings
 from app.core.exceptions import register_exception_handlers
+from app.automation.playwright_runner import close_all_browser_sessions
 
 settings = get_settings()
 
@@ -33,3 +34,8 @@ def root() -> dict:
         "docs": "/docs",
         "health": "/api/v1/health",
     }
+
+
+@app.on_event("shutdown")
+async def shutdown_browser_sessions() -> None:
+    await close_all_browser_sessions()
