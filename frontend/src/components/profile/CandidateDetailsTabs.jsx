@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { Card } from '../ui/Card';
-import { api } from '../services/api';
+import { api } from '../../services/api';
 
 const SKILL_CATEGORIES = [
   'Programming languages',
