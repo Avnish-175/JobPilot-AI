@@ -165,7 +165,7 @@ class PreparationService:
         projects = self.profile_service.list_projects()
 
         name = profile.full_name or "Candidate"
-        top_skills = ", ".join(skills[:6]) if skills else "software engineering"
+        top_skills = ", ".join(skills[:6])
         top_project = projects[0].name if projects else None
 
         draft = (
