@@ -271,6 +271,14 @@ class PreparationService:
         self.db.refresh(doc)
         return doc
 
+    def list_generated_documents(self, job_id: Optional[int] = None) -> List[GeneratedDocument]:
+        profile = self.profile_service.get_or_create_profile()
+        stmt = select(GeneratedDocument).where(GeneratedDocument.candidate_id == profile.id)
+        if job_id is not None:
+            stmt = stmt.where(GeneratedDocument.job_id == job_id)
+        stmt = stmt.order_by(GeneratedDocument.created_at.desc())
+        return list(self.db.scalars(stmt).all())
+
     def get_document_path(self, document_id: int) -> Path:
         profile = self.profile_service.get_or_create_profile()
         doc = self.db.get(GeneratedDocument, document_id)
