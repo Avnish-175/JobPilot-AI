@@ -17,6 +17,18 @@ const TRANSITIONS = {
   Rejected: [], Withdrawn: [], Expired: [], Failed: ['Preparing', 'Withdrawn'],
 };
 
+function displayStatus(value) {
+  const normalized = (value || '').toLowerCase();
+  const aliases = {
+    preparing: 'Preparing',
+    ready_for_review: 'Ready for Review',
+    paused: 'Ready for Review',
+    submitted: 'Unconfirmed',
+    ready: 'Ready for Review',
+  };
+  return aliases[normalized] || value;
+}
+
 const LIFECYCLE_STATUSES = [
   'Preparing',
   'Ready for Review',
@@ -66,7 +78,7 @@ export function ApplicationTrackerPage() {
   }, []);
 
   const filtered = statusFilter
-    ? apps.filter((a) => a.status.toLowerCase() === statusFilter.toLowerCase())
+    ? apps.filter((a) => displayStatus(a.status) === statusFilter)
     : apps;
 
   return (
@@ -155,7 +167,7 @@ export function ApplicationTrackerPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant="primary">{app.status}</Badge>
+                  <Badge variant="primary">{displayStatus(app.status)}</Badge>
                   <a
                     href={app.application_url}
                     target="_blank"
@@ -177,7 +189,7 @@ export function ApplicationTrackerPage() {
           description={selected.application_url}
           action={
             <select
-              value={selected.status}
+              value={displayStatus(selected.status)}
               onChange={async (e) => {
                 try {
                   await api.updateApplicationStatus(selected.id, { status: e.target.value });
@@ -189,8 +201,8 @@ export function ApplicationTrackerPage() {
               }}
               className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
             >
-              <option value={selected.status}>{selected.status}</option>
-              {(TRANSITIONS[selected.status] || []).map((s) => (
+              <option value={displayStatus(selected.status)}>{displayStatus(selected.status)}</option>
+              {(TRANSITIONS[displayStatus(selected.status)] || []).map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
