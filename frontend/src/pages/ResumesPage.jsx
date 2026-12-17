@@ -122,61 +122,71 @@ export function ResumesPage() {
     setFeedback({ type: '', message: '' });
     const pd = reviewData.parsed_data;
 
+    // These PUT endpoints replace a whole collection, so merge before saving.
+    // This prevents a resume import from deleting existing verified profile data.
+    const mergeBy = (existing, incoming, keyOf) => {
+      const merged = [...existing];
+      const seen = new Set(existing.map(keyOf));
+      for (const item of incoming) {
+        const key = keyOf(item);
+        if (key && !seen.has(key)) {
+          merged.push({ ...item, is_verified: true });
+          seen.add(key);
+        }
+      }
+      return merged;
+    };
+
     try {
       if (pd.personal) {
         const current = await api.getProfile();
         await api.updateProfile({
-          full_name: pd.personal.full_name || current.full_name,
-          email: pd.personal.email || current.email,
-          phone: pd.personal.phone || current.phone,
-          linkedin_url: pd.personal.linkedin_url || current.linkedin_url,
-          github_url: pd.personal.github_url || current.github_url,
-          portfolio_url: pd.personal.portfolio_url || current.portfolio_url,
+          full_name: current.full_name || pd.personal.full_name || '',
+          email: current.email || pd.personal.email || null,
+          phone: current.phone || pd.personal.phone || null,
+          linkedin_url: current.linkedin_url || pd.personal.linkedin_url || null,
+          github_url: current.github_url || pd.personal.github_url || null,
+          portfolio_url: current.portfolio_url || pd.personal.portfolio_url || null,
         });
       }
-      if (Array.isArray(pd.skills) && pd.skills.length > 0) {
-        await api.updateSkills(
-          pd.skills.map((s) => ({ ...s, is_verified: true }))
-        );
+
+      const [skills, education, projects, experience, certifications] = await Promise.all([
+        api.getSkills(),
+        api.getEducation(),
+        api.getProjects(),
+        api.getExperience(),
+        api.getCertifications(),
+      ]);
+
+      if (pd.skills?.length) {
+        await api.updateSkills(mergeBy(skills, pd.skills, (x) => x.name?.trim().toLowerCase()));
       }
-      if (Array.isArray(pd.education) && pd.education.length > 0) {
-        await api.updateEducation(
-          pd.education
-            .filter((e) => e.institution && e.degree)
-            .map((e) => ({ ...e, is_verified: true }))
-        );
+      if (pd.education?.length) {
+        const additions = pd.education.filter((x) => x.institution && x.degree);
+        await api.updateEducation(mergeBy(education, additions,
+          (x) => `${x.institution?.trim().toLowerCase()}|${x.degree?.trim().toLowerCase()}`));
       }
-      if (Array.isArray(pd.projects) && pd.projects.length > 0) {
-        await api.updateProjects(
-          pd.projects
-            .filter((p) => p.name)
-            .map((p) => ({ ...p, is_verified: true }))
-        );
+      if (pd.projects?.length) {
+        const additions = pd.projects.filter((x) => x.name);
+        await api.updateProjects(mergeBy(projects, additions, (x) => x.name?.trim().toLowerCase()));
       }
-      if (Array.isArray(pd.experience) && pd.experience.length > 0) {
-        await api.updateExperience(
-          pd.experience
-            .filter((ex) => ex.organization && ex.job_title)
-            .map((ex) => ({ ...ex, is_verified: true }))
-        );
+      if (pd.experience?.length) {
+        const additions = pd.experience.filter((x) => x.organization && x.job_title);
+        await api.updateExperience(mergeBy(experience, additions,
+          (x) => `${x.organization?.trim().toLowerCase()}|${x.job_title?.trim().toLowerCase()}`));
       }
-      if (Array.isArray(pd.certifications) && pd.certifications.length > 0) {
-        await api.updateCertifications(
-          pd.certifications
-            .filter((c) => c.name)
-            .map((c) => ({ ...c, is_verified: true }))
-        );
+      if (pd.certifications?.length) {
+        const additions = pd.certifications.filter((x) => x.name);
+        await api.updateCertifications(mergeBy(certifications, additions,
+          (x) => `${x.name?.trim().toLowerCase()}|${x.issuing_organization?.trim().toLowerCase() || ''}`));
       }
 
       setFeedback({
         type: 'success',
-        message: 'Confirmed extracted information saved to your verified Candidate Profile.',
+        message: 'Extracted information merged into your profile. Existing verified entries were preserved; review the details in Settings.',
       });
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        message: err.message || 'Failed to save confirmed profile data.',
-      });
+      setFeedback({ type: 'error', message: err.message || 'Failed to save confirmed profile data.' });
     } finally {
       setConfirming(false);
     }
