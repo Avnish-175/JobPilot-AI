@@ -224,7 +224,9 @@ export function AutomationCenterPage() {
                       message:
                         updated.status === 'paused'
                           ? updated.runs?.[updated.runs.length - 1]?.pause_reason || 'Paused for manual intervention.'
-                          : 'Supported fields filled & documents attached. Ready for review.',
+                          : (updated.runs?.[updated.runs.length - 1]?.pause_reason
+                              ? `Form prepared with review warnings: ${updated.runs[updated.runs.length - 1].pause_reason}`
+                              : 'Supported fields filled & selected documents attached. Ready for review.'),
                     });
                   } catch (err) {
                     setFeedback({ type: 'error', message: err.message || 'Fill failed.' });
