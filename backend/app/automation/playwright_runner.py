@@ -70,7 +70,7 @@ def _is_public_http_url(url: str) -> bool:
         return False
 
 
-async def _guard_browser_requests(page) -> None:
+async def _guard_browser_requests(target) -> None:
     async def guard_request(route):
         request_url = route.request.url
         if request_url.startswith(("data:", "blob:", "about:")):
@@ -80,7 +80,7 @@ async def _guard_browser_requests(page) -> None:
         else:
             await route.abort()
 
-    await page.route("**/*", guard_request)
+    await target.route("**/*", guard_request)
 
 
 async def _open_safe_page(browser, url: str):
@@ -228,8 +228,9 @@ async def fill_application_form(
     try:
         # Headed mode is intentional: the candidate must see and review the actual page.
         browser = await playwright.chromium.launch(headless=False)
-        page = await browser.new_page()
-        await _guard_browser_requests(page)
+        context = await browser.new_context()
+        await _guard_browser_requests(context)
+        page = await context.new_page()
         await page.goto(url, wait_until="domcontentloaded", timeout=20000)
         if not _is_public_http_url(page.url):
             raise ValueError("Navigation reached a non-public destination.")
