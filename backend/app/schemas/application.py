@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class ApplicationCreate(BaseModel):
     job_id: int
+    job_title: Optional[str] = None
+    company_name: Optional[str] = None
     tailored_resume_id: Optional[int] = None
     cover_letter_id: Optional[int] = None
 
@@ -52,6 +54,8 @@ class ApplicationResponse(BaseModel):
     id: int
     candidate_id: int
     job_id: int
+    job_title: Optional[str] = None
+    company_name: Optional[str] = None
     tailored_resume_id: Optional[int] = None
     cover_letter_id: Optional[int] = None
     application_url: str
