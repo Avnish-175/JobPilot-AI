@@ -7,10 +7,10 @@
 - **No paid AI APIs:** Designed around local Ollama inference, Sentence Transformers, and Scikit-learn.
 - **Compliance-first sourcing:** Job-source adapters are designed to respect platform terms, API permissions, and access restrictions. No CAPTCHA, MFA, or anti-automation bypasses.
 
-## 2. Database Architecture (Planned & Initial)
+## 2. Database Architecture
 
-### Implemented in Phase 0
-- `candidate_profiles`: Stores editable candidate preferences (education, graduation year, experience level, target roles, employment types, location, expected salary, joining timeline).
+### Implemented
+- `candidate_profiles`, resumes, structured candidate education/skills/projects/experience/certifications.\n- `jobs`, `job_searches`, and `saved_jobs` for normalized opportunities and bookmarks.
 
 ### Planned for Upcoming Phases
 - **Candidate & Resume:** `education`, `skills`, `projects`, `experience`, `resumes`
