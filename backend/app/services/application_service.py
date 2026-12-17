@@ -8,6 +8,7 @@ from app.automation.playwright_runner import inspect_application_form
 from app.core.exceptions import AppError, NotFoundError
 from app.models.application import Application, ApplicationField, AutomationRun
 from app.models.job import Job
+from app.models.tailoring import CoverLetter, TailoredResume
 from app.schemas.application import ApplicationFieldUpdateItem, ApplicationSubmitApproval
 from app.services.candidate_profile_service import CandidateProfileService
 
@@ -37,6 +38,15 @@ class ApplicationService:
         )
         if existing is not None:
             return existing
+
+        if tailored_resume_id is not None:
+            resume = self.db.get(TailoredResume, tailored_resume_id)
+            if resume is None or resume.candidate_id != profile.id or resume.job_id != job_id:
+                raise AppError("Selected tailored resume does not belong to this candidate and job.", status_code=400)
+        if cover_letter_id is not None:
+            letter = self.db.get(CoverLetter, cover_letter_id)
+            if letter is None or letter.candidate_id != profile.id or letter.job_id != job_id:
+                raise AppError("Selected cover letter does not belong to this candidate and job.", status_code=400)
 
         app = Application(
             candidate_id=profile.id,
@@ -85,7 +95,19 @@ class ApplicationService:
         self.db.add(run)
         self.db.commit()
 
-        result = await inspect_application_form(app.application_url)
+        try:
+            result = await inspect_application_form(app.application_url)
+        except Exception as exc:
+            self.db.rollback()
+            failed_run = self.db.get(AutomationRun, run.id)
+            failed_app = self.get_application(application_id)
+            if failed_run is not None:
+                failed_run.status = "failed"
+                failed_run.error_message = "Inspection failed safely; no form data was submitted."
+                failed_run.finished_at = datetime.now(timezone.utc)
+            failed_app.status = "failed"
+            self.db.commit()
+            return self.get_application(application_id)
         run.finished_at = datetime.now(timezone.utc)
 
         if result.paused:
@@ -143,6 +165,8 @@ class ApplicationService:
         if not payload.approved:
             raise AppError("Explicit candidate approval is required.", status_code=400)
         app = self.get_application(application_id)
+        if app.status != "ready_for_review" or not app.fields:
+            raise AppError("Inspect the application form and review detected fields before recording a submission attempt.", status_code=409)
         missing_required = [
             f.field_label for f in app.fields if f.is_required and not (f.mapped_value or "").strip()
         ]
@@ -152,12 +176,15 @@ class ApplicationService:
                 status_code=400,
             )
 
-        app.submitted_at = datetime.now(timezone.utc)
-        if payload.confirmation_reference and payload.confirmation_reference.strip():
-            app.confirmation_reference = payload.confirmation_reference.strip()
-            app.status = "submitted"
-        else:
-            app.status = "unconfirmed"
+        # This endpoint does not submit a website form. It records the candidate's
+        # manual report only; without independently captured site confirmation,
+        # the application must remain unconfirmed.
+        app.confirmation_reference = (
+            payload.confirmation_reference.strip()
+            if payload.confirmation_reference and payload.confirmation_reference.strip()
+            else None
+        )
+        app.status = "unconfirmed"
         self.db.add(app)
         self.db.commit()
         return self.get_application(app.id)
