@@ -91,7 +91,7 @@ class ApplicationService:
             .options(joinedload(Application.fields), joinedload(Application.runs))
             .where(Application.id == application_id, Application.candidate_id == profile.id)
         )
-        app = self.db.scalar(stmt)
+        app = self.db.execute(stmt).unique().scalar_one_or_none()
         if app is None:
             raise NotFoundError(f"Application {application_id} not found.")
         return app
@@ -436,11 +436,12 @@ class ApplicationService:
         if value is not None and value.tzinfo is None:
             value = value.replace(tzinfo=timezone.utc)
         app.next_follow_up_at = value
-        if hasattr(payload, "recruiter_name"):
+        supplied = getattr(payload, "model_fields_set", set())
+        if "recruiter_name" in supplied:
             app.recruiter_name = payload.recruiter_name
-        if hasattr(payload, "recruiter_email"):
+        if "recruiter_email" in supplied:
             app.recruiter_email = payload.recruiter_email
-        if hasattr(payload, "interview_date"):
+        if "interview_date" in supplied:
             app.interview_date = payload.interview_date
         self._record_event(app, app.status, app.status, "manual", "Follow-up details updated.")
         self.db.commit()
