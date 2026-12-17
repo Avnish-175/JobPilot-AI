@@ -1,4 +1,8 @@
 from datetime import datetime, timezone
+from pathlib import Path
+import uuid
+
+from fastapi import UploadFile
 from typing import List, Optional, Tuple
 
 from sqlalchemy import select
@@ -12,7 +16,7 @@ from app.automation.playwright_runner import (
     read_browser_form_values,
 )
 from app.core.exceptions import AppError, NotFoundError
-from app.models.application import Application, ApplicationField, AutomationRun
+from app.models.application import Application, ApplicationEvent, ApplicationField, ApplicationNote, ApplicationProof, AutomationRun
 from app.models.job import Job
 from app.models.tailoring import GeneratedDocument
 from app.models.tailoring import CoverLetter, TailoredResume
@@ -347,3 +351,168 @@ class ApplicationService:
             loc = profile.location or profile.preferred_location
             return loc, "verified_profile" if loc else "unmapped", not bool(loc)
         return None, "unmapped", True
+
+
+    @staticmethod
+    def _canonical_status(value: str) -> str:
+        aliases = {
+            "preparing": "Preparing", "ready_for_review": "Ready for Review",
+            "ready for review": "Ready for Review", "applied": "Applied",
+            "assessment": "Assessment", "interview": "Interview", "offer": "Offer",
+            "rejected": "Rejected", "withdrawn": "Withdrawn",
+            "unconfirmed": "Unconfirmed", "expired": "Expired", "failed": "Failed",
+            "paused": "Ready for Review", "submitted": "Unconfirmed",
+        }
+        return aliases.get((value or "").strip().lower(), value)
+
+    def _record_event(self, app: Application, previous: Optional[str], new: str,
+                      source: str = "manual", note: Optional[str] = None) -> None:
+        self.db.add(ApplicationEvent(
+            application_id=app.id,
+            previous_status=previous,
+            new_status=new,
+            change_source=source,
+            note=(note[:4000] if note else None),
+        ))
+
+    def get_stats(self) -> dict:
+        apps = self.list_applications()
+        counts = {}
+        for app in apps:
+            status = self._canonical_status(app.status)
+            counts[status] = counts.get(status, 0) + 1
+        return {
+            "total": len(apps),
+            "preparing": counts.get("Preparing", 0),
+            "ready_for_review": counts.get("Ready for Review", 0),
+            "applied": counts.get("Applied", 0),
+            "assessment": counts.get("Assessment", 0),
+            "interview": counts.get("Interview", 0),
+            "offer": counts.get("Offer", 0),
+            "rejected": counts.get("Rejected", 0),
+            "withdrawn": counts.get("Withdrawn", 0),
+            "unconfirmed": counts.get("Unconfirmed", 0),
+            "expired": counts.get("Expired", 0),
+            "failed": counts.get("Failed", 0),
+        }
+
+    def update_status(self, application_id: int, payload) -> Application:
+        app = self.get_application(application_id)
+        target = self._canonical_status(payload.status)
+        allowed = {
+            "Preparing": {"Ready for Review", "Failed", "Withdrawn", "Expired"},
+            "Ready for Review": {"Unconfirmed", "Applied", "Failed", "Withdrawn", "Expired"},
+            "Unconfirmed": {"Applied", "Assessment", "Interview", "Rejected", "Withdrawn", "Expired"},
+            "Applied": {"Assessment", "Interview", "Offer", "Rejected", "Withdrawn", "Expired"},
+            "Assessment": {"Interview", "Offer", "Rejected", "Withdrawn", "Expired"},
+            "Interview": {"Offer", "Rejected", "Withdrawn", "Expired"},
+            "Offer": {"Rejected", "Withdrawn"},
+            "Rejected": set(), "Withdrawn": set(), "Expired": set(), "Failed": {"Preparing", "Withdrawn"},
+        }
+        current = self._canonical_status(app.status)
+        if target not in allowed:
+            raise AppError("Unsupported application status.", status_code=400)
+        if target == current:
+            return app
+        if target not in allowed.get(current, set()):
+            raise AppError(f"Invalid status transition: {current} → {target}.", status_code=409)
+        app.status = target
+        if target == "Applied" and app.submitted_at is None:
+            app.submitted_at = datetime.now(timezone.utc)
+        self._record_event(app, current, target, "manual", getattr(payload, "note", None))
+        self.db.commit()
+        return self.get_application(application_id)
+
+    def update_follow_up(self, application_id: int, payload) -> Application:
+        app = self.get_application(application_id)
+        value = payload.next_follow_up_at
+        if value is not None and value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        app.next_follow_up_at = value
+        if hasattr(payload, "recruiter_name"):
+            app.recruiter_name = payload.recruiter_name
+        if hasattr(payload, "recruiter_email"):
+            app.recruiter_email = payload.recruiter_email
+        if hasattr(payload, "interview_date"):
+            app.interview_date = payload.interview_date
+        self._record_event(app, app.status, app.status, "manual", "Follow-up details updated.")
+        self.db.commit()
+        return self.get_application(application_id)
+
+    def add_note(self, application_id: int, content: str) -> Application:
+        app = self.get_application(application_id)
+        clean = (content or "").strip()
+        if not clean or len(clean) > 10000:
+            raise AppError("Note must contain 1–10,000 characters.", status_code=400)
+        profile = self.profile_service.get_or_create_profile()
+        self.db.add(ApplicationNote(application_id=app.id, candidate_id=profile.id, content=clean))
+        self._record_event(app, app.status, app.status, "manual", "Application note added.")
+        self.db.commit()
+        return self.get_application(application_id)
+
+    def delete_note(self, application_id: int, note_id: int) -> Application:
+        app = self.get_application(application_id)
+        profile = self.profile_service.get_or_create_profile()
+        note = self.db.scalar(select(ApplicationNote).where(
+            ApplicationNote.id == note_id,
+            ApplicationNote.application_id == app.id,
+            ApplicationNote.candidate_id == profile.id,
+        ))
+        if note is None:
+            raise NotFoundError("Application note not found.")
+        self.db.delete(note)
+        self._record_event(app, app.status, app.status, "manual", "Application note deleted.")
+        self.db.commit()
+        return self.get_application(application_id)
+
+    async def upload_proof(self, application_id: int, upload: UploadFile, proof_type: str) -> Application:
+        app = self.get_application(application_id)
+        allowed = {".png": ("image/png", b"\\x89PNG\\r\\n\\x1a\\n"),
+                   ".jpg": ("image/jpeg", b"\\xff\\xd8\\xff"),
+                   ".jpeg": ("image/jpeg", b"\\xff\\xd8\\xff"),
+                   ".webp": ("image/webp", b"RIFF"),
+                   ".pdf": ("application/pdf", b"%PDF-")}
+        filename = Path(upload.filename or "evidence").name
+        suffix = Path(filename).suffix.lower()
+        if suffix not in allowed:
+            raise AppError("Only PNG, JPG, JPEG, WEBP, and PDF evidence files are allowed.", status_code=400)
+        data = await upload.read(10 * 1024 * 1024 + 1)
+        if not data or len(data) > 10 * 1024 * 1024:
+            raise AppError("Evidence file must be between 1 byte and 10 MB.", status_code=400)
+        expected_mime, signature = allowed[suffix]
+        if not data.startswith(signature):
+            raise AppError("File content does not match its extension.", status_code=400)
+        if suffix == ".webp" and data[8:12] != b"WEBP":
+            raise AppError("Invalid WEBP file signature.", status_code=400)
+        settings = __import__("app.config", fromlist=["get_settings"]).get_settings()
+        root = settings.proofs_dir.resolve()
+        root.mkdir(parents=True, exist_ok=True)
+        stored = f"{uuid.uuid4().hex}{suffix}"
+        destination = (root / stored).resolve()
+        if not destination.is_relative_to(root):
+            raise AppError("Invalid evidence storage path.", status_code=400)
+        destination.write_bytes(data)
+        profile = self.profile_service.get_or_create_profile()
+        self.db.add(ApplicationProof(
+            application_id=app.id, proof_type=(proof_type or "other")[:64],
+            original_filename=filename[:255], file_path=str(destination),
+            file_size=len(data), mime_type=expected_mime,
+        ))
+        self._record_event(app, app.status, app.status, "manual", "Supporting evidence uploaded.")
+        self.db.commit()
+        return self.get_application(application_id)
+
+    def get_proof_path(self, proof_id: int) -> Path:
+        profile = self.profile_service.get_or_create_profile()
+        proof = self.db.scalar(
+            select(ApplicationProof)
+            .join(Application, Application.id == ApplicationProof.application_id)
+            .where(ApplicationProof.id == proof_id, Application.candidate_id == profile.id)
+        )
+        if proof is None:
+            raise NotFoundError("Application evidence not found.")
+        root = __import__("app.config", fromlist=["get_settings"]).get_settings().proofs_dir.resolve()
+        path = Path(proof.file_path).resolve()
+        if not path.is_relative_to(root) or not path.is_file():
+            raise NotFoundError("Application evidence file not found.")
+        return path
