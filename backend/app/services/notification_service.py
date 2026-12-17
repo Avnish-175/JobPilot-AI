@@ -136,6 +136,8 @@ class NotificationService:
         )
         if existing is not None:
             return False
+        if action_url and (not action_url.startswith("/") or action_url.startswith("//")):
+            action_url = None
         self.db.add(
             Notification(
                 candidate_id=candidate_id,

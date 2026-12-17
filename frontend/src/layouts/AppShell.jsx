@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { api } from '../services/api';
 import {
   BarChart3,
   Bell,
@@ -29,7 +30,7 @@ const NAV_ITEMS = [
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
-function SidebarContent({ onNavigate }) {
+function SidebarContent({ onNavigate, unreadCount = 0 }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5">
@@ -58,7 +59,12 @@ function SidebarContent({ onNavigate }) {
             }
           >
             <Icon className="h-4 w-4 shrink-0" />
-            <span>{label}</span>
+            <span className="flex-1">{label}</span>
+            {to === '/notifications' && unreadCount > 0 && (
+              <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                {unreadCount}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -72,11 +78,19 @@ function SidebarContent({ onNavigate }) {
 
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    api
+      .getUnreadCount()
+      .then((res) => setUnreadCount(res?.unread_count || 0))
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:block">
-        <SidebarContent />
+        <SidebarContent unreadCount={unreadCount} />
       </aside>
 
       {mobileOpen && (

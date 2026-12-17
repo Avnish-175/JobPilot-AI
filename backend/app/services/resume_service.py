@@ -1,4 +1,6 @@
 import hashlib
+import io
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List
@@ -45,6 +47,11 @@ class ResumeService:
                 f"File exceeds maximum size of {self.settings.max_resume_size_mb} MB.",
                 status_code=400,
             )
+        if suffix == ".pdf" and not content.startswith(b"%PDF-"):
+            raise AppError("Invalid PDF file signature.", status_code=400)
+        if suffix == ".docx":
+            if not content.startswith(b"PK\x03\x04") or not zipfile.is_zipfile(io.BytesIO(content)):
+                raise AppError("Invalid DOCX archive signature.", status_code=400)
 
         file_hash = hashlib.sha256(content).hexdigest()
         existing = self.repo.get_by_hash(profile.id, file_hash)
