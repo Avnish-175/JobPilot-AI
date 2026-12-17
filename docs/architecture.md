@@ -10,7 +10,8 @@
 ## 2. Database Architecture
 
 ### Implemented
-- `candidate_profiles`, resumes, structured candidate education/skills/projects/experience/certifications.\n- `jobs`, `job_searches`, and `saved_jobs` for normalized opportunities and bookmarks.
+- `candidate_profiles`, resumes, structured candidate education/skills/projects/experience/certifications.
+- `jobs`, `job_searches`, and `saved_jobs` for normalized opportunities and bookmarks.
 
 ### Implemented in Phase 4
 - `tailored_resumes`, `cover_letters`, and `generated_documents` for job-specific preparation and private exports.
