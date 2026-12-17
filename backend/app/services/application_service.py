@@ -45,7 +45,7 @@ class ApplicationService:
 
         existing = self.db.scalar(
             select(Application)
-            .options(selectinload(Application.fields), selectinload(Application.runs), selectinload(Application.events), selectinload(Application.notes), selectinload(Application.proofs))
+            .options(selectinload(Application.fields), selectinload(Application.runs), selectinload(Application.events), selectinload(Application.notes), selectinload(Application.proofs), selectinload(Application.job))
             .where(Application.candidate_id == profile.id, Application.job_id == job_id)
         )
         if existing is not None:
