@@ -2,7 +2,7 @@ import hashlib
 import io
 import zipfile
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import List
 from uuid import uuid4
 
@@ -16,6 +16,41 @@ from app.repositories.resume_repo import ResumeRepository
 from app.services.candidate_profile_service import CandidateProfileService
 from app.services.resume_parser import parse_resume_text
 from app.services.resume_text_extractor import extract_text_from_file
+
+
+def _is_valid_docx(content: bytes) -> bool:
+    """Validate a DOCX container without extracting untrusted archive members."""
+    if not content.startswith(b"PK\\x03\\x04"):
+        return False
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            members = archive.infolist()
+            if not members or len(members) > 1000:
+                return False
+
+            names = set()
+            total_uncompressed = 0
+            for member in members:
+                member_path = PurePosixPath(member.filename)
+                if member_path.is_absolute() or ".." in member_path.parts or "\\" in member.filename:
+                    return False
+                if member.flag_bits & 0x1:
+                    return False
+                if member.file_size < 0 or member.file_size > 50 * 1024 * 1024:
+                    return False
+                total_uncompressed += member.file_size
+                if total_uncompressed > 50 * 1024 * 1024:
+                    return False
+                if member.file_size and member.compress_size == 0:
+                    return False
+                if member.compress_size and member.file_size / member.compress_size > 200:
+                    return False
+                names.add(member.filename)
+
+            return "[Content_Types].xml" in names and "word/document.xml" in names
+    except (zipfile.BadZipFile, OSError, ValueError):
+        return False
 
 
 class ResumeService:
@@ -49,9 +84,8 @@ class ResumeService:
             )
         if suffix == ".pdf" and not content.startswith(b"%PDF-"):
             raise AppError("Invalid PDF file signature.", status_code=400)
-        if suffix == ".docx":
-            if not content.startswith(b"PK\x03\x04") or not zipfile.is_zipfile(io.BytesIO(content)):
-                raise AppError("Invalid DOCX archive signature.", status_code=400)
+        if suffix == ".docx" and not _is_valid_docx(content):
+            raise AppError("Invalid or unsafe DOCX document archive.", status_code=400)
 
         file_hash = hashlib.sha256(content).hexdigest()
         existing = self.repo.get_by_hash(profile.id, file_hash)
