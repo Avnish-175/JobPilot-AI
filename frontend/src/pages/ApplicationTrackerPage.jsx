@@ -6,7 +6,18 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { api } from '../services/api';
 
-const TRANSITIONS = {\n  Preparing: ['Ready for Review', 'Failed', 'Withdrawn', 'Expired'],\n  'Ready for Review': ['Unconfirmed', 'Applied', 'Failed', 'Withdrawn', 'Expired'],\n  Unconfirmed: ['Applied', 'Assessment', 'Interview', 'Rejected', 'Withdrawn', 'Expired'],\n  Applied: ['Assessment', 'Interview', 'Offer', 'Rejected', 'Withdrawn', 'Expired'],\n  Assessment: ['Interview', 'Offer', 'Rejected', 'Withdrawn', 'Expired'],\n  Interview: ['Offer', 'Rejected', 'Withdrawn', 'Expired'],\n  Offer: ['Rejected', 'Withdrawn'],\n  Rejected: [], Withdrawn: [], Expired: [], Failed: ['Preparing', 'Withdrawn'],\n};\n\nconst LIFECYCLE_STATUSES = [
+const TRANSITIONS = {
+  Preparing: ['Ready for Review', 'Failed', 'Withdrawn', 'Expired'],
+  'Ready for Review': ['Unconfirmed', 'Applied', 'Failed', 'Withdrawn', 'Expired'],
+  Unconfirmed: ['Applied', 'Assessment', 'Interview', 'Rejected', 'Withdrawn', 'Expired'],
+  Applied: ['Assessment', 'Interview', 'Offer', 'Rejected', 'Withdrawn', 'Expired'],
+  Assessment: ['Interview', 'Offer', 'Rejected', 'Withdrawn', 'Expired'],
+  Interview: ['Offer', 'Rejected', 'Withdrawn', 'Expired'],
+  Offer: ['Rejected', 'Withdrawn'],
+  Rejected: [], Withdrawn: [], Expired: [], Failed: ['Preparing', 'Withdrawn'],
+};
+
+const LIFECYCLE_STATUSES = [
   'Preparing',
   'Ready for Review',
   'Applied',
@@ -168,12 +179,18 @@ export function ApplicationTrackerPage() {
             <select
               value={selected.status}
               onChange={async (e) => {
-                await api.updateApplicationStatus(selected.id, { status: e.target.value });
-                await loadData();
+                try {
+                  await api.updateApplicationStatus(selected.id, { status: e.target.value });
+                  setFeedback({ type: 'success', message: 'Application status updated.' });
+                  await loadData();
+                } catch (err) {
+                  setFeedback({ type: 'error', message: err.message || 'Could not update status.' });
+                }
               }}
               className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
             >
-              {LIFECYCLE_STATUSES.map((s) => (
+              <option value={selected.status}>{selected.status}</option>
+              {(TRANSITIONS[selected.status] || []).map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
