@@ -89,9 +89,15 @@ class PreparationService:
             ]
             or [f"{profile.education} ({profile.graduation_year})"],
             "experience": [
-                f"{ex.job_title} at {ex.organization}"
-                f"{f' ({ex.start_date} - {ex.end_date or \"Present\"})' if ex.start_date else ''}"
-                f"{f': {ex.description}' if ex.description else ''}"
+                (
+                    f"{ex.job_title} at {ex.organization}"
+                    + (
+                        f" ({ex.start_date} - " + (ex.end_date or "Present") + ")"
+                        if ex.start_date
+                        else ""
+                    )
+                    + (f": {ex.description}" if ex.description else "")
+                )
                 for ex in experiences
             ],
             "projects": [
